@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+<defs>
+<linearGradient id="gauge-body" gradientUnits="userSpaceOnUse" x1="24" y1="19" x2="48" y2="49"><stop offset="0" stop-color="#B8C4D6"/><stop offset="1" stop-color="#7F90AB"/></linearGradient>
+<linearGradient id="gauge-face" gradientUnits="userSpaceOnUse" x1="27.2" y1="27" x2="44.8" y2="49"><stop offset="0" stop-color="#F8FBFE"/><stop offset="1" stop-color="#BCD0E6"/></linearGradient>
+<linearGradient id="gauge-base" gradientUnits="userSpaceOnUse" x1="24" y1="49" x2="48" y2="57"><stop offset="0" stop-color="#B8C4D6"/><stop offset="1" stop-color="#7F90AB"/></linearGradient>
+<linearGradient id="gauge-needle" gradientUnits="userSpaceOnUse" x1="40.8" y1="27" x2="47.2" y2="49"><stop offset="0" stop-color="#FF7A6B"/><stop offset="1" stop-color="#E53935"/></linearGradient>
+<linearGradient id="gauge-hub" gradientUnits="userSpaceOnUse" x1="33.6" y1="43" x2="38.4" y2="55"><stop offset="0" stop-color="#9AA8BF"/><stop offset="1" stop-color="#66758F"/></linearGradient>
+</defs>
+<path d="M6 49A30 30 0 0 1 66 49Z" fill="url(#gauge-body)"/>
+<path d="M14 49A22 22 0 0 1 58 49Z" fill="url(#gauge-face)"/>
+<rect x="6" y="49" width="60" height="8" rx="4" fill="url(#gauge-base)"/>
+<g fill="none" stroke="url(#gauge-needle)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M36 49L47 31"/></g>
+<circle cx="36" cy="49" r="6" fill="url(#gauge-hub)"/>
+</svg>

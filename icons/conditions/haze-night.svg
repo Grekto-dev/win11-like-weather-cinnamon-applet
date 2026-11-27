@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+<defs>
+<linearGradient id="moon-fill" gradientUnits="userSpaceOnUse" x1="26" y1="11" x2="46" y2="61"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#F2A93B"/></linearGradient>
+<linearGradient id="haze-band0" gradientUnits="userSpaceOnUse" x1="7" y1="20" x2="7" y2="32"><stop offset="0" stop-color="#F2F6FB"/><stop offset="1" stop-color="#A5B8D2"/></linearGradient>
+<linearGradient id="haze-band1" gradientUnits="userSpaceOnUse" x1="12" y1="31.5" x2="12" y2="43.5"><stop offset="0" stop-color="#F2F6FB"/><stop offset="1" stop-color="#A5B8D2"/></linearGradient>
+<linearGradient id="haze-band2" gradientUnits="userSpaceOnUse" x1="7" y1="43" x2="7" y2="55"><stop offset="0" stop-color="#F2F6FB"/><stop offset="1" stop-color="#A5B8D2"/></linearGradient>
+</defs>
+<path transform="translate(36 36)" d="M17.87 17.48 A25 25 0 1 1 -13.13 -21.27 A28 28 0 0 0 17.87 17.48Z" fill="url(#moon-fill)" stroke="url(#moon-fill)" stroke-width="2.4" stroke-linejoin="round"/>
+<rect x="7" y="20" width="58" height="12" rx="6" fill="url(#haze-band0)" fill-opacity="0.62"/>
+<rect x="12" y="31.5" width="52" height="12" rx="6" fill="url(#haze-band1)" fill-opacity="0.62"/>
+<rect x="7" y="43" width="58" height="12" rx="6" fill="url(#haze-band2)" fill-opacity="0.62"/>
+</svg>

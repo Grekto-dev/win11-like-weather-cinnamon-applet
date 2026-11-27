@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+<defs>
+<linearGradient id="sun-half" gradientUnits="userSpaceOnUse" x1="28" y1="33" x2="44" y2="53"><stop offset="0" stop-color="#FFC21A"/><stop offset="1" stop-color="#FF8F00"/></linearGradient>
+<linearGradient id="horizon" gradientUnits="userSpaceOnUse" x1="24" y1="53" x2="48" y2="59"><stop offset="0" stop-color="#9FB4CF"/><stop offset="1" stop-color="#5C7391"/></linearGradient>
+<linearGradient id="arrow-down" gradientUnits="userSpaceOnUse" x1="31.2" y1="9" x2="40.8" y2="30"><stop offset="0" stop-color="#FFA040"/><stop offset="1" stop-color="#F0700E"/></linearGradient>
+</defs>
+<path d="M16 53A20 20 0 0 1 56 53Z" fill="url(#sun-half)"/>
+<rect x="6" y="53" width="60" height="6.5" rx="3.25" fill="url(#horizon)"/>
+<path d="M25.29 12.14Q24 10 26.5 10L45.5 10Q48 10 46.71 12.14L37.29 27.86Q36 30 34.71 27.86Z" fill="url(#arrow-down)"/>
+</svg>

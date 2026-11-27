@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+<defs>
+<linearGradient id="badge-fill" gradientUnits="userSpaceOnUse" x1="22.8" y1="3" x2="49.2" y2="69"><stop offset="0" stop-color="#FFC21A"/><stop offset="1" stop-color="#F5A000"/></linearGradient>
+<linearGradient id="badge-cut" gradientUnits="userSpaceOnUse" x1="-13.2" y1="-33" x2="13.2" y2="33"><stop offset="0" stop-color="#FFC21A"/><stop offset="1" stop-color="#F5A000"/></linearGradient>
+</defs>
+<rect x="3" y="3" width="66" height="66" rx="21" fill="url(#badge-fill)"/>
+<g transform="translate(36 36)"><path d="M-23 -9H7C16 -9 20 -15 17 -19C14 -23 7 -21 7 -16" fill="none" stroke="#4A3200" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M-23 2H15C23 2 26 9 21 12C17 15 11 12 12 8" fill="none" stroke="#4A3200" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M-23 13H-1C6 13 8 18 4 21C1 23 -4 21 -3 18" fill="none" stroke="#4A3200" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

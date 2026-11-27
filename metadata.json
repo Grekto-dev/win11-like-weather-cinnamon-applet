@@ -1,0 +1,6 @@
+{
+    "uuid": "win11-weather@cinnamon",
+    "name": "Win11 Weather",
+    "description": "Widget de clima estilo Windows 11 usando WeatherAPI.com + Open-Meteo (Pólen)",
+    "max-instances": -1
+}

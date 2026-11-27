@@ -1,0 +1,16 @@
+{
+    "open-settings": {
+        "type": "button",
+        "description": "Open Settings / Abrir Configurações",
+        "callback": "_openSettings"
+    },
+    "api-key": { "type": "generic", "default": "" },
+    "language": { "type": "generic", "default": "en" },
+    "country": { "type": "generic", "default": "BR" },
+    "state": { "type": "generic", "default": "GO" },
+    "city": { "type": "generic", "default": "Goiânia" },
+    "custom-city": { "type": "generic", "default": "" },
+    "custom-latlon": { "type": "generic", "default": "" },
+    "unit": { "type": "generic", "default": "C" },
+    "update-interval": { "type": "generic", "default": 15 }
+}

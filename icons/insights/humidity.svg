@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+<defs>
+<linearGradient id="drop-big" gradientUnits="userSpaceOnUse" x1="-7.2" y1="-25" x2="7.2" y2="25"><stop offset="0" stop-color="#5CBBF8"/><stop offset="1" stop-color="#1E88E5"/></linearGradient>
+<linearGradient id="drop-small" gradientUnits="userSpaceOnUse" x1="-3.6" y1="-13" x2="3.6" y2="13"><stop offset="0" stop-color="#5CBBF8"/><stop offset="1" stop-color="#1E88E5"/></linearGradient>
+</defs>
+<path transform="translate(29 35) rotate(0)" d="M0 -25C4.5 -13.8 18 -9.2 18 7A18 18 0 0 1 -18 7C-18 -9.2 -4.5 -13.8 0 -25Z" fill="url(#drop-big)"/>
+<path transform="translate(53 49) rotate(0)" d="M0 -13C2.25 -7.05 9 -4.1 9 4A9 9 0 0 1 -9 4C-9 -4.1 -2.25 -7.05 0 -13Z" fill="url(#drop-small)"/>
+</svg>

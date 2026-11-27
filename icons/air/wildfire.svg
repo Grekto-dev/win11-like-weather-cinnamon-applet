@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+<defs>
+<linearGradient id="flame-outer" gradientUnits="userSpaceOnUse" x1="27.6" y1="5" x2="44.4" y2="66"><stop offset="0" stop-color="#FFA040"/><stop offset="1" stop-color="#E8392B"/></linearGradient>
+<linearGradient id="flame-core" gradientUnits="userSpaceOnUse" x1="31.2" y1="34" x2="40.8" y2="65"><stop offset="0" stop-color="#FFF07A"/><stop offset="1" stop-color="#FFB300"/></linearGradient>
+</defs>
+<path d="M36 5C38 17 57 26 57 44C57 57 48 66 36 66C24 66 15 57 15 44C15 36 19 30 24 25C24 32 27 37 31 38C28 26 30 14 36 5Z" fill="url(#flame-outer)"/>
+<path d="M36 34C40 41 48 45 48 54C48 61 43 65 36 65C29 65 24 61 24 54C24 46 31 42 36 34Z" fill="url(#flame-core)"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+<defs>
+<linearGradient id="eye-white" gradientUnits="userSpaceOnUse" x1="23.6" y1="14" x2="48.4" y2="58"><stop offset="0" stop-color="#F6FAFF"/><stop offset="1" stop-color="#A9C4E4"/></linearGradient>
+<linearGradient id="eye-iris" gradientUnits="userSpaceOnUse" x1="30.2" y1="21.5" x2="41.8" y2="50.5"><stop offset="0" stop-color="#5CBBF8"/><stop offset="1" stop-color="#1E6FC9"/></linearGradient>
+<linearGradient id="eye-pupil" gradientUnits="userSpaceOnUse" x1="33.2" y1="29" x2="38.8" y2="43"><stop offset="0" stop-color="#2B4468"/><stop offset="1" stop-color="#13233C"/></linearGradient>
+</defs>
+<path d="M5 36Q36 8 67 36Q36 64 5 36Z" fill="url(#eye-white)"/>
+<circle cx="36" cy="36" r="14.5" fill="url(#eye-iris)"/>
+<circle cx="36" cy="36" r="7" fill="url(#eye-pupil)"/>
+<circle cx="31.5" cy="31.5" r="3" fill="#FFFFFF"/>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+<defs>
+<linearGradient id="wind-fill" gradientUnits="userSpaceOnUse" x1="23.6" y1="14" x2="48.4" y2="60"><stop offset="0" stop-color="#9FB4CF"/><stop offset="1" stop-color="#5C7391"/></linearGradient>
+</defs>
+<g fill="none" stroke="url(#wind-fill)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 26H40A8.5 8.5 0 1 0 31.5 17.5"/><path d="M8 38H54A8.5 8.5 0 1 1 45.5 46.5"/><path d="M16 50H33A6.5 6.5 0 1 1 26.5 56.5"/></g>
+</svg>

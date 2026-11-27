@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+<defs>
+<linearGradient id="moon-fill" gradientUnits="userSpaceOnUse" x1="27.2" y1="8" x2="48.8" y2="62"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#F2A93B"/></linearGradient>
+</defs>
+<path transform="translate(38 35)" d="M20.27 17.84 A27 27 0 1 1 -13.56 -23.35 A30 30 0 0 0 20.27 17.84Z" fill="url(#moon-fill)" stroke="url(#moon-fill)" stroke-width="2.4" stroke-linejoin="round"/>
+</svg>

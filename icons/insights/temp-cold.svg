@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+<defs>
+<linearGradient id="thermo-body" gradientUnits="userSpaceOnUse" x1="18.8" y1="5" x2="29.2" y2="65"><stop offset="0" stop-color="#B8C4D6"/><stop offset="1" stop-color="#7F90AB"/></linearGradient>
+<linearGradient id="thermo-col" gradientUnits="userSpaceOnUse" x1="21.6" y1="34" x2="26.4" y2="64"><stop offset="0" stop-color="#5CBBF8"/><stop offset="1" stop-color="#1E88E5"/></linearGradient>
+<linearGradient id="snow-fill" gradientUnits="userSpaceOnUse" x1="40.2" y1="15" x2="49.8" y2="39"><stop offset="0" stop-color="#8FD3FF"/><stop offset="1" stop-color="#3F9BEA"/></linearGradient>
+</defs>
+<rect x="17" y="5" width="14" height="46" rx="7" fill="url(#thermo-body)"/>
+<circle cx="24" cy="51" r="13" fill="url(#thermo-body)"/>
+<rect x="20.5" y="34" width="7" height="18" rx="3.5" fill="url(#thermo-col)"/>
+<circle cx="24" cy="51" r="8.5" fill="url(#thermo-col)"/>
+<g fill="none" stroke="url(#snow-fill)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path d="M45 15L45 39"/><path d="M55.39 21L34.61 33"/><path d="M55.39 33L34.61 21"/></g>
+</svg>

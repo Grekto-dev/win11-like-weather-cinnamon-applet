@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+<defs>
+<linearGradient id="badge-fill" gradientUnits="userSpaceOnUse" x1="22.8" y1="3" x2="49.2" y2="69"><stop offset="0" stop-color="#F0585A"/><stop offset="1" stop-color="#C62828"/></linearGradient>
+<linearGradient id="badge-cut" gradientUnits="userSpaceOnUse" x1="-13.2" y1="-33" x2="13.2" y2="33"><stop offset="0" stop-color="#F0585A"/><stop offset="1" stop-color="#C62828"/></linearGradient>
+</defs>
+<rect x="3" y="3" width="66" height="66" rx="21" fill="url(#badge-fill)"/>
+<g transform="translate(36 36)"><rect x="-15" y="-23" width="12" height="32" rx="6" fill="#FFFFFF"/><circle cx="-9" cy="13" r="11" fill="#FFFFFF"/><rect x="-11.4" y="5" width="4.8" height="8" rx="2.4" fill="url(#badge-cut)"/><circle cx="-9" cy="13" r="6" fill="url(#badge-cut)"/><path d="M13 -4L13 8M13 -4L2.61 2M13 -4L2.61 -10M13 -4L13 -16M13 -4L23.39 -10M13 -4L23.39 2" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13" cy="-4" r="3.96" fill="#FFFFFF"/></g>
+</svg>

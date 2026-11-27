@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+<defs>
+<linearGradient id="badge-fill" gradientUnits="userSpaceOnUse" x1="22.8" y1="3" x2="49.2" y2="69"><stop offset="0" stop-color="#F0585A"/><stop offset="1" stop-color="#C62828"/></linearGradient>
+<linearGradient id="badge-cut" gradientUnits="userSpaceOnUse" x1="-13.2" y1="-33" x2="13.2" y2="33"><stop offset="0" stop-color="#F0585A"/><stop offset="1" stop-color="#C62828"/></linearGradient>
+</defs>
+<rect x="3" y="3" width="66" height="66" rx="21" fill="url(#badge-fill)"/>
+<g transform="translate(36 36)"><g transform="translate(0 -9) scale(0.95)"><g fill="url(#badge-cut)" stroke="url(#badge-cut)" stroke-width="6.74" stroke-linejoin="round"><rect x="-22" y="-2" width="44" height="16" rx="8"/><circle cx="-11" cy="2" r="9"/><circle cx="2" cy="-5" r="13.5"/><circle cx="14" cy="3.5" r="8.5"/></g><g fill="#FFFFFF"><rect x="-22" y="-2" width="44" height="16" rx="8"/><circle cx="-11" cy="2" r="9"/><circle cx="2" cy="-5" r="13.5"/><circle cx="14" cy="3.5" r="8.5"/></g></g><path transform="translate(-8 -1.5) scale(0.92)" d="M13 0Q11 0 9.8 1.85L1.2 15.15Q0 17 2.2 17L5.3 17Q7.5 17 6.93 19.12L4.57 27.88Q4 30 5.26 28.2L16.74 11.8Q18 10 15.8 10L12.7 10Q10.5 10 11.4 7.99L14.1 2.01Q15 0 13 0Z" fill="url(#badge-cut)" stroke="url(#badge-cut)" stroke-width="6.5" stroke-linejoin="round"/><path transform="translate(-8 -1.5) scale(0.92)" d="M13 0Q11 0 9.8 1.85L1.2 15.15Q0 17 2.2 17L5.3 17Q7.5 17 6.93 19.12L4.57 27.88Q4 30 5.26 28.2L16.74 11.8Q18 10 15.8 10L12.7 10Q10.5 10 11.4 7.99L14.1 2.01Q15 0 13 0Z" fill="#FFFFFF"/></g>
+</svg>

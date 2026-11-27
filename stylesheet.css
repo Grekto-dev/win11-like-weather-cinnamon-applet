@@ -1,0 +1,101 @@
+/* Painel (barra de tarefas) e popup */
+.win11-weather-box {
+    spacing: 6px;
+    padding: 0px;
+    margin: 0px;
+}
+
+.win11-weather-box:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.win11-weather-icon {
+    icon-size: 24px;
+}
+
+.win11-weather-text-box {
+    spacing: 1px;
+}
+
+.win11-weather-temp {
+    font-size: 9pt;
+    font-weight: 500;
+    color: #ffffff;
+}
+
+.win11-weather-cond {
+    font-size: 8.5pt;
+    font-weight: 400;
+    color: #cccccc;
+}
+
+.win11-weather-offline {
+    font-size: 9pt;
+    font-weight: 500;
+    color: #cccccc;
+}
+
+/* Popup Menu */
+.win11-popup-container {
+    padding: 14px;
+    spacing: 12px;
+    min-width: 340px;
+}
+
+.win11-popup-header {
+    spacing: 12px;
+}
+
+.win11-popup-city {
+    font-size: 11pt;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.win11-popup-big-temp {
+    font-size: 24pt;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.win11-popup-desc {
+    font-size: 10pt;
+    color: #d8d8d8;
+}
+
+.win11-popup-section-title {
+    font-size: 9.5pt;
+    font-weight: 600;
+    color: #a8c7fa;
+    margin-top: 4px;
+}
+
+.win11-popup-card {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    padding: 8px 10px;
+    spacing: 8px;
+}
+
+.win11-popup-alert {
+    background-color: rgba(235, 87, 87, 0.18);
+    border: 1px solid rgba(235, 87, 87, 0.45);
+    border-radius: 8px;
+    padding: 8px 10px;
+    spacing: 8px;
+}
+
+.win11-popup-row {
+    spacing: 8px;
+}
+
+.win11-popup-label {
+    font-size: 9pt;
+    color: #cccccc;
+}
+
+.win11-popup-value {
+    font-size: 9.5pt;
+    font-weight: 600;
+    color: #ffffff;
+}
