@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Grekto-dev
 const Applet = imports.ui.applet;
 const PopupMenu = imports.ui.popupMenu;
 const Settings = imports.ui.settings;
@@ -8,6 +10,7 @@ const Clutter = imports.gi.Clutter;
 const Mainloop = imports.mainloop;
 const Soup = imports.gi.Soup;
 const ByteArray = imports.byteArray;
+const Main = imports.ui.main;
 
 const UUID = "win11-weather@cinnamon";
 const APPLET_DIR = imports.ui.appletManager.appletMeta[UUID].path;
@@ -144,10 +147,8 @@ Win11WeatherApplet.prototype = {
         this.settings = new Settings.AppletSettings(this, UUID, instanceId);
         this.settings.bind("api-key", "apiKey", this._onSettingsChanged);
         this.settings.bind("language", "language", this._onSettingsChanged);
-        this.settings.bind("country", "country", this._onSettingsChanged);
-        this.settings.bind("state", "state", this._onSettingsChanged);
-        this.settings.bind("city", "city", this._onSettingsChanged);
-        this.settings.bind("custom-city", "customCity", this._onSettingsChanged);
+        this.settings.bind("openmeteo-key", "openMeteoKey", this._onSettingsChanged);
+        this.settings.bind("location", "location", this._onSettingsChanged);
         this.settings.bind("custom-latlon", "customLatLon", this._onSettingsChanged);
         this.settings.bind("unit", "unit", this._onSettingsChanged);
         this.settings.bind("update-interval", "updateInterval", this._onSettingsChanged);
@@ -204,8 +205,14 @@ Win11WeatherApplet.prototype = {
         }
     },
 
+    // A página de configurações pode gravar várias chaves seguidas: agrupa numa só atualização.
     _onSettingsChanged: function () {
-        this._scheduleUpdate(true);
+        if (this._debounceId) Mainloop.source_remove(this._debounceId);
+        this._debounceId = Mainloop.timeout_add(600, () => {
+            this._debounceId = null;
+            this._scheduleUpdate(true);
+            return false;
+        });
     },
 
     _scheduleUpdate: function (immediate) {
@@ -293,44 +300,57 @@ Win11WeatherApplet.prototype = {
         }
     },
 
-    _openSettings: function () {
-        GLib.spawn_command_line_async(`python3 "${APPLET_DIR}/settings-ui.py" ${this._instanceId}`);
-    },
-
-    _readConfigFallback: function (key, defVal) {
-        try {
-            const path = `${GLib.get_home_dir()}/.config/cinnamon/spices/${UUID}/${this._instanceId}.json`;
-            const [ok, contents] = GLib.file_get_contents(path);
-            if (ok) {
-                const parsed = JSON.parse(ByteArray.toString(contents));
-                if (parsed[key] && parsed[key].value !== undefined) {
-                    return parsed[key].value;
-                }
-            }
-        } catch (e) {}
-        return defVal;
-    },
-
-    _getCfg: function (key, defVal) {
-        const fileVal = this._readConfigFallback(key, undefined);
-        if (fileVal !== undefined && fileVal !== null && fileVal !== "") return fileVal;
+    // ---- configurações (página nativa do Cinnamon; ver settings-schema.json) ----
+    _cfg: function (key, defVal) {
         const v = this.settings.getValue(key);
-        if (v !== undefined && v !== null && v !== "") return v;
-        return defVal;
+        return (v === undefined || v === null || v === "") ? defVal : v;
     },
 
-    _getSelectedLocation: function () {
-        const latlon = (this._getCfg("custom-latlon", "") || "").trim();
-        if (latlon) return latlon;
-        const customCity = (this._getCfg("custom-city", "") || "").trim();
-        if (customCity) return customCity;
-        return (this._getCfg("city", "Goiânia") || "Goiânia").trim();
+    // Coordenadas manuais ("lat,lon") têm prioridade; depois o local escolhido no seletor.
+    _getLocationQuery: function () {
+        const manual = String(this._cfg("custom-latlon", "")).replace(/\s+/g, "");
+        if (/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(manual)) return manual;
+        const loc = this._cfg("location", null);
+        if (loc && isFinite(loc.lat) && isFinite(loc.lon)) return `${loc.lat},${loc.lon}`;
+        return "auto:ip";
+    },
+
+    _getLocationLabel: function () {
+        const loc = this._cfg("location", null);
+        return (loc && loc.label) ? loc.label : "";
+    },
+
+    _openWeatherApiSite: function () {
+        Gio.app_info_launch_default_for_uri("https://www.weatherapi.com/signup.aspx", global.create_app_launch_context());
+    },
+
+    _openMeteoUrl: function (host, path, query) {
+        const key = String(this._cfg("openmeteo-key", "")).trim();
+        // Plano comercial da Open-Meteo: hosts "customer-*" + parâmetro apikey.
+        const h = key ? `customer-${host}` : host;
+        return `https://${h}/v1/${path}?${query}` + (key ? `&apikey=${encodeURIComponent(key)}` : "");
+    },
+
+    // Botão "Testar chaves" da página de configurações.
+    _testKeys: function () {
+        const key = String(this._cfg("api-key", "")).trim();
+        const report = (msg) => Main.notify("Win11 Weather", msg);
+        if (!key) { report("WeatherAPI.com: chave ausente."); return; }
+        const q = this._getLocationQuery();
+        this._httpGetJson(`https://api.weatherapi.com/v1/current.json?key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}`, (err, d) => {
+            const wOk = !err && d && d.current;
+            const url = this._openMeteoUrl("air-quality-api.open-meteo.com", "air-quality", "latitude=0&longitude=0&current=grass_pollen");
+            this._httpGetJson(url, (err2, d2) => {
+                const mOk = !err2 && d2 && d2.current;
+                report(`WeatherAPI.com: ${wOk ? "OK" : "falhou (" + (err ? err.message : "resposta inválida") + ")"}\nOpen-Meteo: ${mOk ? "OK" : "falhou (" + (err2 ? err2.message : "resposta inválida") + ")"}`);
+            });
+        });
     },
 
     _fetchAll: function () {
-        const key = (this._getCfg("api-key", "") || "").trim();
-        const loc = encodeURIComponent(this._getSelectedLocation());
-        const lang = this._getCfg("language", "en") === "pt" ? "pt" : "en";
+        const key = String(this._cfg("api-key", "")).trim();
+        const loc = encodeURIComponent(this._getLocationQuery());
+        const lang = this._cfg("language", "en") === "pt" ? "pt" : "en";
 
         if (!key) {
             this._showOffline("Insira sua chave da WeatherAPI.com nas configurações do applet.");
@@ -350,7 +370,8 @@ Win11WeatherApplet.prototype = {
             const lon = weatherData.location.lon;
 
             // Busca pólen na Open-Meteo usando as coordenadas retornadas
-            const pollenUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen`;
+            const pollenUrl = this._openMeteoUrl("air-quality-api.open-meteo.com", "air-quality",
+                `latitude=${lat}&longitude=${lon}&current=alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen`);
 
             this._httpGetJson(pollenUrl, (pErr, pollenData) => {
                 this._lastPollen = (!pErr && pollenData && pollenData.current) ? pollenData.current : null;
@@ -375,7 +396,7 @@ Win11WeatherApplet.prototype = {
             this._icon.gicon = gicon;
         }
 
-        const lang = this._getCfg("language", "en");
+        const lang = this._cfg("language", "en");
         const condText = lang === "pt"
             ? getConditionTextPt(cur.condition.code, cur.is_day)
             : getConditionTextEn(cur.condition.code, cur.is_day);
@@ -385,7 +406,7 @@ Win11WeatherApplet.prototype = {
         this._condLabel.set_text(condText);
         this._condLabel.style_class = "win11-weather-cond";
 
-        this.set_applet_tooltip(`${w.location.name} • ${temp}${unitStr} • ${condText}`);
+        this.set_applet_tooltip(`${this._getLocationLabel() || w.location.name} • ${temp}${unitStr} • ${condText}`);
         this._buildPopupMenu();
     },
 
@@ -401,7 +422,7 @@ Win11WeatherApplet.prototype = {
 
     _makeInsightRow: function (svgRel, label, value) {
         const row = new St.BoxLayout({ style_class: "win11-popup-row", vertical: false });
-        const gicon = this._getSvgGIcon(svgRel);
+        const gicon = svgRel ? this._getSvgGIcon(svgRel) : null;
         if (gicon) {
             row.add_actor(new St.Icon({ gicon: gicon, icon_type: St.IconType.FULLCOLOR, icon_size: 18 }));
         }
@@ -428,7 +449,7 @@ Win11WeatherApplet.prototype = {
             header.add_actor(new St.Icon({ gicon: bigGicon, icon_type: St.IconType.FULLCOLOR, icon_size: 52 }));
         }
         const headText = new St.BoxLayout({ vertical: true });
-        headText.add_actor(new St.Label({ text: `${w.location.name}, ${w.location.region}`, style_class: "win11-popup-city" }));
+        headText.add_actor(new St.Label({ text: this._getLocationLabel() || `${w.location.name}, ${w.location.region}`, style_class: "win11-popup-city" }));
         headText.add_actor(new St.Label({ text: `${temp}${unitStr}`, style_class: "win11-popup-big-temp" }));
         headText.add_actor(new St.Label({ text: `${cur.condition.text} • Sensação ${feels}${unitStr}`, style_class: "win11-popup-desc" }));
         header.add_actor(headText);
@@ -465,10 +486,11 @@ Win11WeatherApplet.prototype = {
         container.add_actor(new St.Label({ text: "Qualidade do Ar & Pólen", style_class: "win11-popup-section-title" }));
         const airCard = new St.BoxLayout({ style_class: "win11-popup-card", vertical: true });
         const epa = cur.air_quality ? cur.air_quality["us-epa-index"] : null;
-        airCard.add_actor(new St.Label({ text: `AQI (WeatherAPI): ${WeatherMap.getAqiLabel(epa)}`, style_class: "win11-popup-value" }));
+        const aqiIcon = (epa >= 1 && epa <= 6) ? `air/aqi-${epa}.svg` : null;
+        airCard.add_actor(this._makeInsightRow(aqiIcon, "AQI (WeatherAPI)", WeatherMap.getAqiLabel(epa)));
 
         const pollen = WeatherMap.getPollenLevel(this._lastPollen);
-        airCard.add_actor(new St.Label({ text: `Pólen (Open-Meteo): ${pollen.label} (${pollen.max} grãos/m³)`, style_class: "win11-popup-label" }));
+        airCard.add_actor(this._makeInsightRow("air/pollen.svg", "Pólen (Open-Meteo)", `${pollen.label} (${pollen.max} grãos/m³)`));
         container.add_actor(airCard);
 
         const menuSection = new PopupMenu.PopupMenuSection();

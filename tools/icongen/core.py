@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Grekto-dev
 """Núcleo do gerador de ícones (estilo 'flat suave'). Somente stdlib.
 
 Desenho original do projeto; ver SPEC-base.md (regras de procedência).

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Grekto-dev
 """Insights (insights/), qualidade do ar (air/) e 'indisponível'. Desenho original do projeto.
 
 Tudo é formado por formas preenchidas com degradê de 2 paradas (sem contornos); traços grossos

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Grekto-dev
 """Alertas meteorológicos (categoria alerts/): 16 glifos x 3 níveis = 48 ícones.
 
 Cada ícone = badge (squircle com degradê da cor do nível) + glifo branco (marrom no amarelo).

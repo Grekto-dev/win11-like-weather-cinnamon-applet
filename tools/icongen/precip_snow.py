@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Grekto-dev
 """Neve, chuva com neve, granizo e trovoada com neve. (categoria conditions/)"""
 from core import *
 

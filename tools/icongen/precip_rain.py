@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Grekto-dev
 """Chuva: garoa, chuva fraca/forte, aguaceiros dia/noite, chuva congelante, trovoada forte.
 (categoria conditions/)"""
 from core import *

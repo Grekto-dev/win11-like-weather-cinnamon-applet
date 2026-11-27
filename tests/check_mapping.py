@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Grekto-dev
 """Verifica que todo ícone referenciado por weatherMap.js / applet.js existe em icons/.
 Uso: tests/check_mapping.py   (usa node, ou /home/.../node se o do PATH falhar)"""
 import json, os, re, shutil, subprocess, sys

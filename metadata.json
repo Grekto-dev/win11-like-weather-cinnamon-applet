@@ -1,6 +1,9 @@
 {
     "uuid": "win11-weather@cinnamon",
     "name": "Win11 Weather",
-    "description": "Widget de clima estilo Windows 11 usando WeatherAPI.com + Open-Meteo (Pólen)",
-    "max-instances": -1
+    "description": "Taskbar-style weather applet using WeatherAPI.com + Open-Meteo (pollen), with an offline world location database (GeoNames)",
+    "max-instances": -1,
+    "version": "1.0.0",
+    "author": "Grekto-dev",
+    "website": "https://github.com/Grekto-dev/win11-like-weather"
 }

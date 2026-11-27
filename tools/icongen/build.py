@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Grekto-dev
 """Gera os SVGs do applet em ../../icons/<categoria>/<nome>.svg.
 
 Uso: build.py [--only MODULO[,MODULO]] [--out DIR] [--check]

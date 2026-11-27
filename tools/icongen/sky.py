@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Grekto-dev
 """Condições de céu: limpo, parcialmente nublado, nublado, névoa, vento. (categoria conditions/)"""
 from core import *
 

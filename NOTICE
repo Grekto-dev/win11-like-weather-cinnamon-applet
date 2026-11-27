@@ -1,0 +1,15 @@
+Win11 Weather for Cinnamon
+Copyright (C) 2026 Grekto-dev — GPL-3.0-or-later (see LICENSE)
+
+Third-party data bundled in this repository
+-------------------------------------------
+data/locations.sqlite is derived from GeoNames (https://www.geonames.org/):
+countries, administrative divisions and populated places, with coordinates and names.
+GeoNames data is licensed under Creative Commons Attribution 4.0 (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+The database is rebuilt from the public GeoNames dumps by tools/locdb/build_db.py
+(selection and re-organisation of the original data; names in Portuguese come from the
+GeoNames alternate-names table).
+
+Weather data is fetched at run time from WeatherAPI.com and Open-Meteo, under their own terms;
+no weather data is bundled.

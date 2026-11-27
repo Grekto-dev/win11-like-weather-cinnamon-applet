@@ -1,0 +1,108 @@
+# Win11 Weather for Cinnamon — translations
+# This file is distributed under the same license as the project (GPL-3.0-or-later).
+msgid ""
+msgstr ""
+"Project-Id-Version: win11-weather@cinnamon\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+
+msgid "API keys"
+msgstr ""
+
+msgid "WeatherAPI.com key"
+msgstr ""
+
+msgid "Required. Conditions, forecast, air quality and alerts come from WeatherAPI.com (a free plan is available)."
+msgstr ""
+
+msgid "Get a free WeatherAPI.com key"
+msgstr ""
+
+msgid "Open-Meteo API key (optional)"
+msgstr ""
+
+msgid "Pollen data comes from Open-Meteo. The free API needs no key; fill this in only if you have a commercial plan."
+msgstr ""
+
+msgid "Test the API keys"
+msgstr ""
+
+msgid "Location"
+msgstr ""
+
+msgid "Manual coordinates (lat,lon)"
+msgstr ""
+
+msgid "Optional. Overrides the location above. Example: -16.6786,-49.2539"
+msgstr ""
+
+msgid "Preferences"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "Temperature unit"
+msgstr ""
+
+msgid "Celsius (°C)"
+msgstr ""
+
+msgid "Fahrenheit (°F)"
+msgstr ""
+
+msgid "Update interval"
+msgstr ""
+
+msgid "min"
+msgstr ""
+
+msgid "About"
+msgstr ""
+
+msgid "Weather data: WeatherAPI.com and Open-Meteo. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
+msgstr ""
+
+msgid "<b>Location database not found.</b>\nRun: python3 tools/locdb/build_db.py"
+msgstr ""
+
+msgid "Search any city in the world…"
+msgstr ""
+
+msgid "Filter…"
+msgstr ""
+
+msgid "Country"
+msgstr ""
+
+msgid "State / Region"
+msgstr ""
+
+msgid "Subdivision (optional)"
+msgstr ""
+
+msgid "City / Municipality"
+msgstr ""
+
+msgid "Data: GeoNames (CC BY 4.0) — geonames.org"
+msgstr ""
+
+msgid "(All)"
+msgstr ""
+
+msgid "Select a state or region."
+msgstr ""
+
+#, python-format
+msgid "Showing %(n)d of %(t)d — type to filter."
+msgstr ""
+
+msgid "No results."
+msgstr ""
+
+msgid "No location selected."
+msgstr ""

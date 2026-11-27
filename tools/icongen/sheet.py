@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Grekto-dev
 """Folha de contato: sheet.py DIR_COM_SVGS SAIDA.png [--cols N] [--px 96]
 Cada ícone aparece em --px sobre fundo claro e escuro, e em 24 px, com o nome embaixo."""
 import argparse, glob, os, subprocess, tempfile

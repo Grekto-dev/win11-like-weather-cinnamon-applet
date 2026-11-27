@@ -1,0 +1,108 @@
+# Win11 Weather for Cinnamon — translations
+# This file is distributed under the same license as the project (GPL-3.0-or-later).
+msgid ""
+msgstr ""
+"Project-Id-Version: win11-weather@cinnamon\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "API keys"
+msgstr "Chaves de API"
+
+msgid "WeatherAPI.com key"
+msgstr "Chave da WeatherAPI.com"
+
+msgid "Required. Conditions, forecast, air quality and alerts come from WeatherAPI.com (a free plan is available)."
+msgstr "Obrigatória. Condições, previsão, qualidade do ar e alertas vêm da WeatherAPI.com (há um plano gratuito)."
+
+msgid "Get a free WeatherAPI.com key"
+msgstr "Obter uma chave gratuita da WeatherAPI.com"
+
+msgid "Open-Meteo API key (optional)"
+msgstr "Chave da API Open-Meteo (opcional)"
+
+msgid "Pollen data comes from Open-Meteo. The free API needs no key; fill this in only if you have a commercial plan."
+msgstr "Os dados de pólen vêm da Open-Meteo. A API gratuita não exige chave; preencha só se tiver um plano comercial."
+
+msgid "Test the API keys"
+msgstr "Testar as chaves de API"
+
+msgid "Location"
+msgstr "Local"
+
+msgid "Manual coordinates (lat,lon)"
+msgstr "Coordenadas manuais (lat,lon)"
+
+msgid "Optional. Overrides the location above. Example: -16.6786,-49.2539"
+msgstr "Opcional. Substitui o local acima. Exemplo: -16.6786,-49.2539"
+
+msgid "Preferences"
+msgstr "Preferências"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "Temperature unit"
+msgstr "Unidade de temperatura"
+
+msgid "Celsius (°C)"
+msgstr "Celsius (°C)"
+
+msgid "Fahrenheit (°F)"
+msgstr "Fahrenheit (°F)"
+
+msgid "Update interval"
+msgstr "Intervalo de atualização"
+
+msgid "min"
+msgstr "min"
+
+msgid "About"
+msgstr "Sobre"
+
+msgid "Weather data: WeatherAPI.com and Open-Meteo. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
+msgstr "Dados do tempo: WeatherAPI.com e Open-Meteo. Nomes de lugares e coordenadas: GeoNames (geonames.org, CC BY 4.0)."
+
+msgid "<b>Location database not found.</b>\nRun: python3 tools/locdb/build_db.py"
+msgstr "<b>Banco de locais não encontrado.</b>\nExecute: python3 tools/locdb/build_db.py"
+
+msgid "Search any city in the world…"
+msgstr "Buscar qualquer cidade do mundo…"
+
+msgid "Filter…"
+msgstr "Filtrar…"
+
+msgid "Country"
+msgstr "País"
+
+msgid "State / Region"
+msgstr "Estado / Região"
+
+msgid "Subdivision (optional)"
+msgstr "Subdivisão (opcional)"
+
+msgid "City / Municipality"
+msgstr "Cidade / Município"
+
+msgid "Data: GeoNames (CC BY 4.0) — geonames.org"
+msgstr "Dados: GeoNames (CC BY 4.0) — geonames.org"
+
+msgid "(All)"
+msgstr "(Todas)"
+
+msgid "Select a state or region."
+msgstr "Selecione um estado ou região."
+
+#, python-format
+msgid "Showing %(n)d of %(t)d — type to filter."
+msgstr "Mostrando %(n)d de %(t)d — digite para filtrar."
+
+msgid "No results."
+msgstr "Nenhum resultado."
+
+msgid "No location selected."
+msgstr "Nenhum local selecionado."

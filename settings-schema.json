@@ -1,16 +1,98 @@
 {
-    "open-settings": {
-        "type": "button",
-        "description": "Open Settings / Abrir Configurações",
-        "callback": "_openSettings"
+    "header-keys": {
+        "type": "header",
+        "description": "API keys"
     },
-    "api-key": { "type": "generic", "default": "" },
-    "language": { "type": "generic", "default": "en" },
-    "country": { "type": "generic", "default": "BR" },
-    "state": { "type": "generic", "default": "GO" },
-    "city": { "type": "generic", "default": "Goiânia" },
-    "custom-city": { "type": "generic", "default": "" },
-    "custom-latlon": { "type": "generic", "default": "" },
-    "unit": { "type": "generic", "default": "C" },
-    "update-interval": { "type": "generic", "default": 15 }
+    "api-key": {
+        "type": "entry",
+        "default": "",
+        "description": "WeatherAPI.com key",
+        "tooltip": "Required. Conditions, forecast, air quality and alerts come from WeatherAPI.com (a free plan is available)."
+    },
+    "get-key": {
+        "type": "button",
+        "description": "Get a free WeatherAPI.com key",
+        "callback": "_openWeatherApiSite"
+    },
+    "openmeteo-key": {
+        "type": "entry",
+        "default": "",
+        "description": "Open-Meteo API key (optional)",
+        "tooltip": "Pollen data comes from Open-Meteo. The free API needs no key; fill this in only if you have a commercial plan."
+    },
+    "test-keys": {
+        "type": "button",
+        "description": "Test the API keys",
+        "callback": "_testKeys"
+    },
+
+    "header-location": {
+        "type": "header",
+        "description": "Location"
+    },
+    "location-picker": {
+        "type": "custom",
+        "file": "location-picker.py",
+        "widget": "LocationPicker",
+        "description": "Location"
+    },
+    "location": {
+        "type": "generic",
+        "default": {
+            "id": 3462377,
+            "country": "BR",
+            "admin1": "29",
+            "admin2": "5208707",
+            "label": "Goiânia, Goiás, Brasil",
+            "lat": -16.67861,
+            "lon": -49.25389
+        }
+    },
+    "custom-latlon": {
+        "type": "entry",
+        "default": "",
+        "description": "Manual coordinates (lat,lon)",
+        "tooltip": "Optional. Overrides the location above. Example: -16.6786,-49.2539"
+    },
+
+    "header-display": {
+        "type": "header",
+        "description": "Preferences"
+    },
+    "language": {
+        "type": "combobox",
+        "default": "pt",
+        "description": "Language",
+        "options": {
+            "Português": "pt",
+            "English": "en"
+        }
+    },
+    "unit": {
+        "type": "combobox",
+        "default": "C",
+        "description": "Temperature unit",
+        "options": {
+            "Celsius (°C)": "C",
+            "Fahrenheit (°F)": "F"
+        }
+    },
+    "update-interval": {
+        "type": "spinbutton",
+        "default": 15,
+        "min": 5,
+        "max": 180,
+        "step": 5,
+        "units": "min",
+        "description": "Update interval"
+    },
+
+    "header-about": {
+        "type": "header",
+        "description": "About"
+    },
+    "about": {
+        "type": "label",
+        "description": "Weather data: WeatherAPI.com and Open-Meteo. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
+    }
 }
