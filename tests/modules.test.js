@@ -136,6 +136,13 @@ test("cores de alerta na escala CAP e pólen sem cobertura", () => {
     assert.deepEqual(WeatherMap.summarizePollen({ grass_pollen: 12.4, birch_pollen: 100 }), { level: "veryHigh", max: 100 });
 });
 
+test("a leitura antecipada cobre todos os módulos", () => {
+    const root = path.join(__dirname, "..");
+    const listed = /const MODULES = (\[[^\]]*\]);/.exec(fs.readFileSync(path.join(root, "applet.js"), "utf8"))[1];
+    const files = fs.readdirSync(root).filter((f) => f.endsWith(".js") && f !== "applet.js").map((f) => f.slice(0, -3));
+    assert.deepEqual(JSON.parse(listed).sort(), files.sort());
+});
+
 // ---------------------------------------------------------------- avisos
 
 // Respostas reais do INMET em 26/12/2026 (fonte: INMET), para Goiânia e Porto Alegre.

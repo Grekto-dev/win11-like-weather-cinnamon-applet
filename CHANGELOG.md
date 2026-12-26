@@ -21,6 +21,7 @@
   interval is. The update button asks for everything again.
 - A failure of Open-Meteo or INMET keeps their last answer for the same place.
 - Requests identify the applet and its version (`User-Agent`).
+- The modules are read together when the applet loads: on a busy hard drive, Cinnamon used to stop for up to 1.8 s.
 
 ### Fixed
 
