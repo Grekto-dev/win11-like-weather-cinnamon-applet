@@ -310,8 +310,10 @@ class LocationPicker(SettingsWidget):
         if v.get("country"):
             self._select_path(v["country"], v.get("admin1"), ALL, v.get("id"))
             p = self.db.get_place(v["id"]) if v.get("id") else None
-            if p:
-                self._show_current({**v, "label": p["label"]})
+            if p and p["label"] != v.get("label"):      # o applet mostra este nome no popup
+                v = {**v, "label": p["label"]}
+                self.settings.set_value(self.key, v)
+            self._show_current(v)
         self._silent = False
 
     # ------------------------------------------------------------ busca global

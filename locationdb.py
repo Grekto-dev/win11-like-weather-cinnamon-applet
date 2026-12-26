@@ -53,6 +53,10 @@ class LocationDB:
             return row["name_pt"]
         return row["name"]
 
+    def _disp_admin1(self, row):
+        """O GeoNames traz alguns estados com o nome por extenso ("Estado da Bahia") e outros não ("Goiás")."""
+        return re.sub(r"^Estado d[aeo] ", "", self._disp(row))
+
     def meta(self):
         return {r["key"]: r["value"] for r in self.db.execute("SELECT key, value FROM meta")}
 
@@ -74,7 +78,7 @@ class LocationDB:
         where, args = _like(toks) if toks else ("1", [])
         rows = self.db.execute(
             f"SELECT code, name, name_pt FROM admin1 WHERE country=? AND {where}", [country] + args).fetchall()
-        out = [(r["code"], self._disp(r)) for r in rows]
+        out = [(r["code"], self._disp_admin1(r)) for r in rows]
         out.sort(key=lambda x: norm(x[1]))
         has_other = self.db.execute(
             "SELECT 1 FROM place WHERE country=? AND (admin1='' OR admin1 NOT IN "
@@ -153,7 +157,7 @@ class LocationDB:
                              (country, admin1)).fetchone() if admin1 else None
         a2 = self.db.execute("SELECT name, name_pt FROM admin2 WHERE country=? AND admin1=? AND code=?",
                              (country, admin1, admin2)).fetchone() if admin2 else None
-        return (self._disp(c) if c else country, self._disp(a1) if a1 else "", self._disp(a2) if a2 else "")
+        return (self._disp(c) if c else country, self._disp_admin1(a1) if a1 else "", self._disp(a2) if a2 else "")
 
     def _place(self, r):
         cn, a1n, a2n = self._names(r["country"], r["admin1"], r["admin2"])

@@ -94,6 +94,9 @@ class T(unittest.TestCase):
         self.s.v["language"] = "en"
         w._on_language("language", "en")
         self.assertIn("Brazil", [r[1] for r in w.c_country.store])
+        self.assertEqual(self.s.writes[-1][0], "location")          # o popup mostra o nome guardado
+        self.assertEqual(self.s.writes[-1][1]["label"], "Goiânia, Goiás, Brazil")
+        self.assertEqual(self.s.writes[-1][1]["lat"], -16.67861)
 
 
 if __name__ == "__main__":

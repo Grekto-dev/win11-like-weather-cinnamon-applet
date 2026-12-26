@@ -29,6 +29,8 @@ class T(unittest.TestCase):
         self.assertEqual(c["BR"], "Brasil")
         a1 = dict(self.pt.admin1("BR"))
         self.assertEqual(len(a1), 27)                     # 26 estados + DF
+        self.assertEqual([n for n in a1.values() if n.startswith("Estado ")], [])
+        self.assertEqual(self.pt.search("salvador", country="BR", limit=1)[0]["label"], "Salvador, Bahia, Brasil")
         rows, total = self.pt.places("BR", "29")          # Goiás
         self.assertTrue(240 <= total <= 260, total)       # 246 municípios
         self.assertIn("Goiânia", [p["name"] for p in rows])
@@ -72,9 +74,12 @@ class T(unittest.TestCase):
             self.assertEqual(s, tot, code)
 
     def test_speed(self):
+        def queries():
+            self.pt.search("san")
+            self.pt.places("US", None, None, "spring")
+        queries()                       # traz o banco do disco: o que se mede é a consulta
         t = time.time()
-        self.pt.search("san")
-        self.pt.places("US", None, None, "spring")
+        queries()
         self.assertLess(time.time() - t, 1.0)
 
 
