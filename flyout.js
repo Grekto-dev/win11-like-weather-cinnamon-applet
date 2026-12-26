@@ -202,7 +202,7 @@ class Flyout {
         texts.x_expand = true;
         texts.y_align = Clutter.ActorAlign.CENTER;
         this.status = label("", "wx-caption");
-        this.sources = box("wx-sources");
+        this.sources = box("wx-sources", true);
         texts.add_child(this.status);
         texts.add_child(this.sources);
         footer.add_child(texts);
@@ -229,7 +229,8 @@ class Flyout {
     // Redesenha apenas se algum texto mudou: sem isso, cada resposta que chega com o popup aberto tiraria o
     // realce e a rolagem de onde o usuário está.
     draw(popup) {
-        const wanted = JSON.stringify(popup);
+        // O tema entra na conta: os logotipos têm versão para fundo claro e escuro.
+        const wanted = JSON.stringify([popup, this.actor.has_style_class_name("wx-light")]);
         if (wanted === this._drawn) return;
         this._drawn = wanted;
         // Destruir quem tem o foco do teclado faria o Cinnamon fechar o popup.
@@ -243,7 +244,8 @@ class Flyout {
             c.add_child(this._header(popup));
             c.add_child(this._now(popup.now));
         }
-        if (popup.alerts.length || popup.alertsNote) c.add_child(this._alerts(popup));
+        if (popup.alerts.length) c.add_child(this._alerts(popup));
+        for (const note of popup.notes) c.add_child(this._note(note));
         if (popup.hours.length) c.add_child(this._hours(popup.hours));
         if (popup.days.length || popup.daysNote) c.add_child(this._days(popup));
         if (popup.details.length) c.add_child(this._details(popup.details));
@@ -251,11 +253,53 @@ class Flyout {
         this.status.set_text(popup.updated || "");
         this.status.visible = Boolean(popup.updated);
         this.status.style_class = popup.stale ? "wx-caption wx-warning" : "wx-caption";
+        this._credits(popup.sources);
+    }
+
+    // Quem tem logotipo ou licença a citar ganha uma linha própria; os outros vão de três em três (o St não
+    // quebra a linha).
+    _credits(sources) {
         this.sources.destroy_all_children();
-        popup.sources.forEach((source, i) => {
-            if (i) this.sources.add_child(label("•", "wx-caption"));
-            this.sources.add_child(this._link(source.name, source.url));
+        const light = this.actor.has_style_class_name("wx-light");
+        let row = null;
+        let count = 0;
+        const add = (name, url) => {
+            if (!row || count === 3) {
+                row = box("wx-sources-row");
+                count = 0;
+                this.sources.add_child(row);
+            }
+            if (count) row.add_child(label("•", "wx-caption"));
+            row.add_child(this._link(name, url));
+            count++;
+        };
+        for (const source of sources) {
+            const logo = source.logo;
+            const file = logo && (light ? logo.light : logo.dark || logo.light);
+            const alone = Boolean(file) || source.links.length > 0;
+            if (alone) row = null;
+            if (file) {
+                const line = box("wx-sources-row");
+                line.add_child(this._logo(source, file, !light && logo.plate));
+                this.sources.add_child(line);
+            }
+            add(source.name, source.url);
+            for (const link of source.links) add(link.name, link.url);
+            if (alone) row = null;
+        }
+        for (const source of sources) if (source.legal) this.sources.add_child(wrapped(source.legal, "wx-caption"));
+    }
+
+    // plate: o logotipo tem letras escuras e não há versão para fundo escuro: vai sobre uma placa clara.
+    _logo(source, file, plate) {
+        const image = new St.Widget({
+            style: `background-image: url("${file}"); background-size: contain; width: ${source.logo.width}px; ` +
+                `height: ${source.logo.height}px;`,
         });
+        const b = button(plate ? "wx-link wx-logo-plate" : "wx-link", image, () => this._do.open(source.url));
+        b.accessible_name = source.name;
+        b.set_y_align(Clutter.ActorAlign.CENTER);
+        return b;
     }
 
     _link(text, url) {
@@ -307,7 +351,7 @@ class Flyout {
     _alerts(popup) {
         const list = box("wx-alerts", true);
         for (const alert of popup.alerts) list.add_child(this._alert(alert));
-        for (const note of [popup.alertsMore, popup.alertsNote]) if (note) list.add_child(this._note(note));
+        if (popup.alertsMore) list.add_child(this._note(popup.alertsMore));
         return list;
     }
 

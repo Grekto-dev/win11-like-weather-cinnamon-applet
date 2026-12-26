@@ -100,18 +100,21 @@ def ok(body):
     return {"status": 200, "body": body}
 
 
-def network(weather=None, pollen=None, days=None, inmet=None, instance=0):
-    """Troca a sessão HTTP do applet. Resposta: {status, body, error, delay (ms)}."""
+def network(weather=None, pollen=None, days=None, inmet=None, instance=0, hosts=None):
+    """Troca a sessão HTTP do applet. Resposta: {status, body, error, delay (ms)}. hosts: {trecho do
+    endereço: resposta}, para as demais fontes."""
     def norm(r, empty=None):
         r = dict(r or ok(empty or {}))
         if not isinstance(r.get("body", ""), str):
             r["body"] = json.dumps(r["body"], ensure_ascii=False)
         return r
     spec = json.dumps({"weather": norm(weather), "pollen": norm(pollen), "days": norm(days, {"daily": {"time": []}}),
-                       "inmet": norm(inmet or ok([]))}, ensure_ascii=False)
+                       "inmet": norm(inmet or ok([])), "hosts": {k: norm(v) for k, v in (hosts or {}).items()}},
+                      ensure_ascii=False)
     run(f"a.__spec={spec};" + """if(!a.__calls){a.__calls=[];a.__agent=a._httpSession.user_agent;a._httpSession={
   send_and_read_async(msg,prio,cancellable,cb){const url=msg.get_uri().to_string();a.__calls.push(url);
-    const r=a.__spec[url.includes('weatherapi.com')?'weather':url.includes('inmet.gov.br')?'inmet':
+    const host=Object.keys(a.__spec.hosts).find(k=>url.includes(k));
+    const r=host?a.__spec.hosts[host]:a.__spec[url.includes('weatherapi.com')?'weather':url.includes('inmet.gov.br')?'inmet':
       url.includes('air-quality')?'pollen':'days'];msg.get_status=()=>r.status||0;
     imports.gi.GLib.timeout_add(0,r.delay||5,()=>{cb(this,r);return false;});},
   send_and_read_finish(r){if(r.error)throw new Error(r.error);
@@ -142,10 +145,11 @@ def gsettings(schema, key, value):
 # ---------------------------------------------------------------- leitura da tela
 
 def panel(instance=0):
-    return run("""return {temp:a._tempLabel.visible&&a._textBox.visible?a._tempLabel.get_text():null,
+    return run("""const v=a._view();return {temp:a._tempLabel.visible&&a._textBox.visible?a._tempLabel.get_text():null,
  cond:a._condLabel.visible&&a._textBox.visible?a._condLabel.get_text():null,
  icon:a._icon.visible&&a._icon.gicon?a._icon.gicon.get_file().get_basename():null,tip:a._applet_tooltip_text,
- state:a._state(),problem:a._problem,failures:a._failures,timer:!!a._updateId};""", instance)
+ state:v.data.now?'ready':v.pending.now?'loading':'offline',
+ problem:(v.failures.find(f=>f.kind==='now')||{}).problem||null,failures:a._failures,timer:!!a._updateId};""", instance)
 
 
 def popup(instance=0):

@@ -1,0 +1,16 @@
+{
+  "id": "inmet",
+  "name": "INMET",
+  "provides": ["alerts"],
+  "groups": [["alerts"]],
+  "keys": [],
+  "signup": "",
+  "site": "https://portal.inmet.gov.br/",
+  "credit": "INMET",
+  "terms": "https://portal.inmet.gov.br/",
+  "countries": ["BR"],
+  "notes": {
+    "pt": "Avisos oficiais do Instituto Nacional de Meteorologia, por município. Só no Brasil, sem chave.",
+    "en": "Official warnings of Brazil's National Institute of Meteorology, by municipality. Brazil only, no key."
+  }
+}

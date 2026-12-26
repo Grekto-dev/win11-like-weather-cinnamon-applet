@@ -58,14 +58,25 @@ def weather(**current):
     return w
 
 
-def meteo(days=8):
-    """Previsão diária da Open-Meteo, a partir de hoje."""
-    dates = [(datetime.date.today() + datetime.timedelta(days=i)).isoformat() for i in range(days)]
-    return {"daily": {"time": dates, "weather_code": [3, 2, 53, 51, 1, 63, 95, 1][:days],
+def meteo(days=8, temp=30.0):
+    """Previsão da Open-Meteo, com timeformat=unixtime, a partir de hoje."""
+    now = int(time.time())
+    hour = now // 3600 * 3600
+    today = datetime.datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+    starts = [int((today + datetime.timedelta(days=i)).timestamp()) for i in range(days)]
+    hours = [hour + i * 3600 for i in range(24)]
+    return {"utc_offset_seconds": int(today.utcoffset().total_seconds()),
+            "current": {"time": hour, "temperature_2m": temp, "relative_humidity_2m": 55, "apparent_temperature": temp, "is_day": 1,
+                        "weather_code": 2, "cloud_cover": 30, "wind_speed_10m": 9, "wind_direction_10m": 90, "uv_index": 3,
+                        "visibility": 20000},
+            "hourly": {"time": hours, "temperature_2m": [20] * 24, "precipitation_probability": [5] * 24, "weather_code": [1] * 24,
+                       "is_day": [1] * 24},
+            "daily": {"time": starts, "weather_code": [3, 2, 53, 51, 1, 63, 95, 1][:days],
                       "temperature_2m_max": [35.6, 36.8, 36.7, 36.3, 37.4, 37.2, 35.8, 37.3][:days],
                       "temperature_2m_min": [22.5, 23.0, 24.5, 23.4, 24.0, 25.6, 22.8, 25.9][:days],
                       "precipitation_probability_max": [25, 13, 39, 10, 2, 100, 64, 21][:days],
-                      "cloud_cover_mean": [49, 24, 7, 11, 13, 90, 80, 20][:days]}}
+                      "cloud_cover_mean": [49, 24, 7, 11, 13, 90, 80, 20][:days],
+                      "sunrise": [d + 5 * 3600 + 44 * 60 for d in starts], "sunset": [d + 18 * 3600 + 51 * 60 for d in starts]}}
 
 
 def inmet(number, event, danger, start, end, text="Risco à saúde."):
@@ -99,6 +110,16 @@ def iso(hours):
     return t.isoformat(timespec="seconds")
 
 
+def age(kinds, minutes):
+    """Faz o que foi recebido parecer mais velho."""
+    shell.run(f"for(const [k,s] of a._engine._slots) if(/[|]({kinds})$/.test(k)) s.at=Date.now()-({minutes})*60000;return 1;")
+
+
+def forget():
+    """Esvazia o que as barras partilham (store.js): cada teste parte do zero."""
+    shell.ev("(()=>{imports.misc.fileUtils.LoadedModules.find(m=>m.path.endsWith('/store.js')).module.clear();return 1;})()")
+
+
 def setUpModule():
     shell.start(os.environ.get("APPLET_DIR", ROOT))
 
@@ -117,14 +138,15 @@ class Case(unittest.TestCase):
         shell.gsettings("org.cinnamon.desktop.interface", "clock-use-24h", "true")
         shell.run("a.menu.close(false);return 1;")
         self.mark = shell.log_size()
+        forget()
         self.network()
         for key, value in (("api-key", KEY), ("language", "pt"), ("unit", "C"), ("custom-latlon", ""), ("panel-alerts", True),
-                           ("update-interval", 15), ("location", self.location)):
+                           ("update-interval", 15), ("location", self.location), ("sources", {}), ("api-keys", {})):
             shell.setting(key, value)
-        shell.run("a._settleId&&a._clearTimer('_settleId');a._extras={};a._lastWeather=null;a._problem=null;"
-                  "a.flyout._expanded.clear();a._refresh();return 1;")
+        shell.run("a._settleId&&a._clearTimer('_settleId');a._context=null;a._failures=0;"
+                  "a.flyout._expanded.clear();a._refresh(true);return 1;")
         self.wait_state("ready")
-        self.assertTrue(shell.wait(lambda: "…" not in shell.popup() and self.answered()))
+        self.assertTrue(shell.wait(self.answered), shell.popup())
         shell.run("a.__calls.length=0;return 1;")
 
     def tearDown(self):
@@ -137,7 +159,7 @@ class Case(unittest.TestCase):
         shell.network(weather_ or shell.ok(weather()), **answers)
 
     def answered(self):
-        return shell.run("const x=a._extras;return !!(x.pollen&&x.days&&(x.alerts||!a._municipality()));")
+        return shell.run("return !a._engine.busy()&&!a._busy;")
 
     def wait_state(self, state, timeout=5):
         self.assertTrue(shell.wait(lambda: shell.panel()["state"] == state, timeout), shell.panel())
@@ -148,7 +170,8 @@ class Case(unittest.TestCase):
         self.assertTrue(shell.wait(lambda: shell.run(done)), "o popup não terminou de se arrumar")
 
     def refresh(self):
-        shell.run("a._refresh();return 1;")
+        """Consulta tudo de novo (o ritmo de cada dado está em tests/engine.test.js)."""
+        shell.run("a._refresh(true);return 1;")
         time.sleep(0.3)
         self.settle()
 
@@ -179,7 +202,10 @@ class Case(unittest.TestCase):
         self.settle()
         content, scroll = shell.box("a.flyout.content"), shell.box("a.flyout.scroll")
         natural = shell.run("return Math.round(a.flyout.content.get_preferred_height(a.flyout.content.width)[1]);")
-        self.assertEqual((content[3], scroll[3]), (natural, natural), "sobra abaixo do conteúdo")
+        if shell.run(SCROLL)["overflow"]:      # mais alto que a tela: rola, com a barra à vista
+            self.assertEqual((content[3], shell.run(SCROLL)["bar"]), (natural, True))
+        else:
+            self.assertEqual((content[3], scroll[3]), (natural, natural), "sobra abaixo do conteúdo")
 
 
 class Data(Case):
@@ -194,8 +220,8 @@ class Data(Case):
                      "Boa", "Indisponível nesta região"):
             self.assertIn(text, t)
         self.assertFalse([x for x in t if "Baixo" in x], "sem medição não é pólen baixo")
-        self.assertTrue(t[-6].startswith("Atualizado às "), t)
-        self.assertEqual(t[-5:], ["WeatherAPI.com", "•", "Open-Meteo", "•", "INMET"])
+        self.assertTrue([x for x in t if x.startswith("Atualizado às ")], t)
+        self.assertEqual(t[-5:], ["WeatherAPI.com", "Open-Meteo", "•", "CC BY 4.0", "INMET"], "a licença fica ao lado da fonte")
 
     def test_hours_and_days(self):
         now = datetime.datetime.now()
@@ -222,7 +248,7 @@ class Data(Case):
 
     def test_missing_days_are_admitted(self):
         self.network(days=DOWN)
-        shell.run("a._extras={};return 1;")
+        shell.run("a._context=null;return 1;")
         self.refresh()
         t = shell.popup()
         self.assertEqual(shell.run(f"return {shell.find('wx-column')}.length;"), 9)
@@ -230,14 +256,12 @@ class Data(Case):
         self.assertIsNone(shell.panel()["problem"], "o tempo de agora não depende disso")
 
     def test_old_days_survive_a_failure(self):
-        shell.run("a._extras.days.at=0;return 1;")
         self.network(days=http(500, 0))
         self.refresh()
         self.assertEqual(shell.run(f"return {shell.find('wx-column')}.length;"), 14)
-        self.assertFalse([x for x in shell.popup() if "não respondeu" in x])
 
     def test_pollen_failure_does_not_hold_or_hide_the_weather(self):
-        shell.run("delete a._extras.pollen;return 1;")
+        shell.run("a._context=null;return 1;")
         self.network(shell.ok(weather(temp_c=20)), pollen={**DOWN, "delay": 1500})
         self.refresh()
         self.assertEqual(shell.panel()["temp"], "20°C")
@@ -245,9 +269,10 @@ class Data(Case):
         self.assertTrue(shell.wait(lambda: "Indisponível no momento" in shell.popup()))
         self.assertIsNone(shell.panel()["problem"])
 
-    def test_only_the_weather_is_asked_every_cycle(self):
-        self.refresh()
-        self.assertEqual(len(shell.calls()), 1, shell.calls())
+    def test_a_cycle_within_validity_asks_nothing(self):
+        shell.run("a._refresh();return 1;")
+        time.sleep(0.3)
+        self.assertEqual(shell.calls(), [])
 
     def test_refresh_button_asks_everything_again(self):
         self.open()
@@ -255,7 +280,7 @@ class Data(Case):
         self.click("wx-icon-button")
         self.assertIn("Atualizando…", shell.popup())
         self.assertTrue(shell.wait(lambda: "12" in shell.popup()))
-        self.assertNotIn("Atualizando…", shell.popup())
+        self.assertTrue(shell.wait(lambda: "Atualizando…" not in shell.popup()))
         self.assertTrue(shell.wait(lambda: len(shell.calls()) == 4), shell.calls())
         self.assertTrue(shell.run("return a.menu.isOpen;"))
 
@@ -265,7 +290,7 @@ class Data(Case):
         extra = copy.deepcopy(w["forecast"]["forecastday"][2])
         w["forecast"]["forecastday"] += [{**extra, "hour": [], "date": (first + datetime.timedelta(days=i)).isoformat()} for i in range(3, 8)]
         self.network(shell.ok(w))
-        shell.run("a._extras={};return 1;")
+        shell.run("a._context=null;return 1;")
         self.refresh()
         self.assertFalse([c for c in shell.calls() if "daily=" in c], shell.calls())
         self.assertEqual(shell.run(f"return {shell.find('wx-column')}.length;"), 14)
@@ -277,7 +302,9 @@ class Data(Case):
         w = weather()
         w["forecast"]["forecastday"][0]["astro"].update(sunrise="No sunrise", sunset="No sunset")
         self.network(shell.ok(w))
-        self.refresh()
+        shell.setting("location", {**GOIANIA, "lat": 82.0})
+        self.assertTrue(shell.wait(lambda: any("82" in c for c in shell.calls()), 4))
+        self.assertTrue(shell.wait(self.answered))
         t = shell.popup()
         self.assertEqual([t[t.index(k) + 1] for k in ("Nascer do sol", "Pôr do sol")], ["—", "—"])
 
@@ -333,28 +360,29 @@ class Inmet(Case):
         shell.setting("custom-latlon", " -23.55, -46.63 ")
         self.assertTrue(shell.wait(lambda: any("getByGeocode/3550308" in c for c in shell.calls()), 20), shell.calls())
         self.wait_state("ready")
-        self.assertTrue(shell.popup()[0].startswith(WEATHER["location"]["name"]), shell.popup()[0])
+        self.assertTrue(shell.wait(lambda: shell.popup()[0].startswith("São Paulo, "), 5), shell.popup()[0])
+        self.assertIn("Brasil", shell.popup()[0], "no idioma do applet")
 
     def test_brazil_without_municipality_is_explained(self):
         shell.setting("location", {**GOIANIA, "id": 1, "admin2": ""})
         self.assertTrue(shell.wait(lambda: [t for t in shell.popup() if "escolha a cidade na lista" in t], 4), shell.popup())
 
     def test_silence_is_not_the_same_as_no_warnings(self):
-        shell.run("a._extras.alerts.at=0;return 1;")
         for answer in (DOWN, http(500, 0), shell.ok({"message": "manutenção"})):
             self.network(inmet=answer)
             self.refresh()
             with self.subTest(answer=answer):
-                self.assertTrue([t for t in shell.popup() if "O INMET não respondeu" in t])
+                self.assertTrue([t for t in shell.popup() if "Pode haver avisos que não aparecem aqui" in t and "INMET" in t])
                 self.assertEqual(len(self.titles()), 2, "os avisos já conhecidos continuam valendo")
                 self.assertIsNone(shell.panel()["problem"])
         self.network(inmet=shell.ok([]))
         self.refresh()
-        self.assertFalse([t for t in shell.popup() if "não respondeu" in t])
+        self.assertFalse([t for t in shell.popup() if "Pode haver avisos" in t])
         self.assertEqual(self.titles(), [])
 
     def test_shown_even_when_the_weather_fails(self):
-        self.network(http(401, 2006))
+        self.network(http(401, 2006), days=DOWN)
+        shell.run("a._context=null;return 1;")
         self.refresh()
         self.assertEqual(shell.panel()["cond"], "Sem conexão")
         self.assertEqual([g[0] for g in self.titles()], ["Onda de Calor", "Tempestade"])
@@ -367,7 +395,7 @@ class Inmet(Case):
 
     def test_expired_on_opening(self):
         """Entre uma consulta e outra o aviso vence: ao abrir o popup, ele já não está lá."""
-        shell.run("a._extras.alerts.data[1].end=Date.now()+400;return 1;")
+        shell.run("a._engine._slots.get('inmet|alerts').data[1].end=Date.now()+400;return 1;")
         shell.run("a._render();return 1;")
         self.assertEqual(len(self.titles()), 2)
         time.sleep(0.6)
@@ -398,7 +426,7 @@ class Inmet(Case):
                  "G.app_info_launch_default_for_uri=(u)=>{global.__urls.push(u);return true;};return 1;})()")
         try:
             self.click("wx-alert")
-            for index in (0, 2, 3, 4):
+            for index in (0, 2, 3, 5):
                 self.open(0.3)
                 self.click("wx-link", index)
                 self.assertFalse(shell.run("return a.menu.isOpen&&!a.menu._closing;"))
@@ -458,8 +486,8 @@ class PanelAlert(Case):
 
     def test_shown_at_the_minute_it_comes_into_force_and_removed_when_it_ends(self):
         """Sem esperar a próxima consulta, que pode estar a horas de distância."""
-        shell.run("const now=Date.now();a._extras.alerts.data=[{event:'Granizo',danger:'Perigo',level:'orange',start:now+1500,"
-                  "end:now+5000,text:'',url:''}];a._render();return 1;")
+        shell.run("const now=Date.now();a._engine._slots.get('inmet|alerts').data=[{event:'Granizo',danger:'Perigo',level:'orange',"
+                  "start:now+1500,end:now+5000,text:'',url:''}];a._render();return 1;")
         self.assertEqual(shell.panel()["temp"], "34°C")
         self.assertTrue(shell.wait(lambda: shell.panel()["temp"] == "Granizo", 4))
         self.assertTrue(shell.wait(lambda: shell.panel()["temp"] == "34°C", 6))
@@ -468,14 +496,17 @@ class PanelAlert(Case):
 
     def test_no_timer_without_a_warning_in_force(self):
         self.network(inmet=shell.ok([]))
-        shell.run("a._extras.alerts.at=0;return 1;")
         self.refresh()
         self.assertEqual(shell.run("return a._turnId;"), 0)
 
 
 class Failures(Case):
+    def down(self, weather_, **other):
+        """A fonte escolhida e a reserva sem responder."""
+        self.network(weather_, days=DOWN, **other)
+
     def test_brief_failure_keeps_the_data_and_recovers_by_itself(self):
-        self.network(DOWN, pollen=DOWN, days=DOWN, inmet=DOWN)
+        self.down(DOWN, pollen=DOWN, inmet=DOWN)
         self.refresh()
         p = shell.panel()
         self.assertEqual((p["temp"], p["cond"], p["state"], p["problem"]), ("34°C", "Chuva fraca", "ready", "network"))
@@ -483,19 +514,21 @@ class Failures(Case):
         self.assertTrue([t for t in shell.popup() if t.startswith("Sem conexão • dados de ")])
         self.network(shell.ok(weather(temp_c=21)))
         self.assertTrue(shell.wait(lambda: shell.panel()["temp"] == "21°C", 14), "não voltou sozinho em 14 s")
-        self.assertEqual((shell.panel()["problem"], shell.panel()["failures"]), (None, 0))
+        self.assertTrue(shell.wait(lambda: (shell.panel()["problem"], shell.panel()["failures"]) == (None, 0)))
 
     def test_clock_stepping_back_keeps_the_data(self):
-        shell.run("a._lastOk=Date.now()+90000;a._render();return 1;")
+        age("now|hours", -90)
+        shell.run("a._render();return 1;")
         self.assertEqual(shell.panel()["temp"], "34°C")
 
     def test_incomplete_answer_never_breaks_the_popup(self):
         w = weather()
-        for key in ("uv", "humidity", "vis_km", "wind_kph", "wind_dir", "air_quality", "last_updated_epoch", "feelslike_c"):
-            del w["current"][key]
+        for key in ("uv", "humidity", "vis_km", "wind_kph", "wind_degree", "air_quality", "last_updated_epoch", "feelslike_c"):
+            w["current"].pop(key, None)
         del w["current"]["condition"]["text"]
         del w["forecast"], w["alerts"]
         self.network(shell.ok(w))
+        shell.run("a._context=null;return 1;")
         self.refresh()
         shown = shell.popup()
         for text in shown:
@@ -506,17 +539,18 @@ class Failures(Case):
         self.assert_no_overflow()
         broken = weather()
         del broken["current"]["condition"]
-        self.network(shell.ok(broken))
+        self.down(shell.ok(broken))
         self.refresh()
-        self.assertEqual((shell.panel()["problem"], shell.panel()["temp"]), ("server", "34°C"))
+        self.assertEqual(shell.panel()["problem"], "server")
+        self.assertIsNotNone(shell.panel()["temp"], "o último dado continua")
 
     def test_long_outage_says_no_connection(self):
-        self.network(DOWN)
-        shell.run("a._lastOk=Date.now()-61*60000;return 1;")
+        self.down(DOWN)
+        age("now|hours", 61)
         self.refresh()
         p = shell.panel()
         self.assertEqual((p["temp"], p["cond"], p["icon"]), (None, "Sem conexão", "unavailable.svg"))
-        self.assertIn("O applet continua tentando", p["tip"])
+        self.assertIn("Não foi possível acessar WeatherAPI.com", p["tip"])
         self.assertIn("Tentar novamente", shell.popup())
         self.network(shell.ok(weather(temp_c=23)))
         self.open()
@@ -524,18 +558,20 @@ class Failures(Case):
         self.assertTrue(shell.wait(lambda: shell.panel()["temp"] == "23°C", 3))
 
     def test_delay_grows_up_to_five_minutes(self):
-        self.network(DOWN)
+        self.down(DOWN)
         shell.run("a.__delays=[];a.__s=a._schedule;a._schedule=function(s){this.__delays.push(s);a.__s.call(this,s);};return 1;")
         try:
             for _ in range(7):
                 self.refresh()
+                self.assertTrue(shell.wait(self.answered))
             delays = [d for d in shell.run("return a.__delays;") if d != 900]
         finally:
             shell.run("delete a._schedule;return 1;")
         self.assertEqual(delays, [10, 30, 60, 120, 300, 300, 300])
 
     def test_rejected_key_is_explained_and_never_logged(self):
-        self.network(http(401, 2006))
+        self.down(http(401, 2006))
+        shell.run("a._context=null;return 1;")
         self.refresh()
         self.assertEqual(shell.panel()["cond"], "Sem conexão")
         self.assertIn("recusou a chave", shell.panel()["tip"])
@@ -545,31 +581,38 @@ class Failures(Case):
         self.assertNotIn(KEY, written)
 
     def test_missing_key(self):
+        self.down(shell.ok(weather()))
         shell.setting("api-key", "   ")
         self.assertTrue(shell.wait(lambda: shell.panel()["problem"] == "noKey", 3))
+        time.sleep(0.8)
+        self.assertTrue(shell.wait(self.answered))
         self.assertEqual([c for c in shell.calls() if "weatherapi" in c], [])
-        self.assertIn("Informe sua chave", shell.panel()["tip"])
+        self.assertIn("falta a chave", shell.panel()["tip"])
 
     def test_spent_quota_keeps_data_without_insisting(self):
-        self.network(http(403, 2007))
+        self.down(http(403, 2007))
         self.refresh()
+        self.assertTrue(shell.wait(self.answered))
         p = shell.panel()
         self.assertEqual((p["temp"], p["problem"], p["failures"]), ("34°C", "quota", 0))
 
     def test_unknown_location(self):
-        self.network(http(400, 1006))
+        self.down(http(400, 1006))
+        shell.run("a._context=null;return 1;")
         self.refresh()
-        self.assertIn("não reconhece este local", shell.panel()["tip"])
+        self.assertIn("não atende este local", shell.panel()["tip"])
 
     def test_server_error_and_garbage_are_temporary(self):
         for answer in (http(500, 9999), {"status": 200, "body": "<html>portal</html>"}, {"status": 200, "body": {}}):
-            self.network(answer)
+            self.down(answer)
             self.refresh()
+            self.assertTrue(shell.wait(self.answered))
             self.assertEqual((shell.panel()["problem"], shell.panel()["temp"]), ("server", "34°C"), answer)
 
     def test_returning_network_updates_at_once(self):
-        self.network(DOWN)
+        self.down(DOWN)
         self.refresh()
+        self.assertTrue(shell.wait(self.answered))
         shell.run("a._schedule(600);return 1;")
         self.network(shell.ok(weather(temp_c=22)))
         shell.run("a._network.emit('network-changed',true);return 1;")
@@ -579,6 +622,61 @@ class Failures(Case):
         shell.run("a._network.emit('network-changed',true);return 1;")
         time.sleep(2.6)
         self.assertEqual(shell.calls(), [])
+
+
+class Sources(Case):
+    """A escolha da fonte de cada dado."""
+
+    def choose(self, **kinds):
+        shell.setting("sources", kinds)
+
+    def test_reserve_takes_over_and_says_so(self):
+        self.network(http(401, 2006), days=shell.ok(meteo(temp=19)))
+        shell.run("a._context=null;return 1;")
+        self.refresh()
+        self.assertTrue(shell.wait(lambda: shell.panel()["temp"] == "19°C"), shell.panel())
+        t = shell.popup()
+        note = [x for x in t if x.startswith("WeatherAPI.com recusou a chave")]
+        self.assertTrue(note and "Mostrando dados de Open-Meteo" in note[0], t)
+        self.assertIn("Open-Meteo", t)
+        self.assertNotIn("WeatherAPI.com", t)
+        self.assertIn("recusou a chave", shell.panel()["tip"])
+        self.open()
+        self.assert_no_overflow()
+
+    def test_a_source_without_its_key_uses_the_reserve(self):
+        self.network(days=shell.ok(meteo(temp=18)))
+        self.choose(now="openweather")
+        self.assertTrue(shell.wait(lambda: shell.panel()["temp"] == "18°C", 4), shell.panel())
+        self.assertTrue([x for x in shell.popup() if x.startswith("OpenWeather: falta a chave")], shell.popup())
+        self.assertFalse([c for c in shell.calls() if "openweathermap" in c])
+
+    def test_each_item_from_its_own_source(self):
+        self.network(days=shell.ok(meteo(temp=17)))
+        self.choose(now="openmeteo", alerts="off")
+        self.assertTrue(shell.wait(lambda: shell.panel()["temp"] == "17°C", 4), shell.panel())
+        t = shell.popup()
+        self.assertIn("WeatherAPI.com", t)
+        self.assertNotIn("INMET", t)
+        self.assertEqual(shell.run(f"return {shell.find('wx-alert')}.length;"), 0)
+
+    def test_accuweather_is_refused_without_its_logo(self):
+        shell.setting("api-keys", {"accuweather": {"key": "ACCU-CHAVE"}})
+        self.choose(now="accuweather")
+        self.assertTrue(shell.wait(lambda: shell.panel()["problem"] == "noKey", 4), shell.panel())
+        time.sleep(0.5)
+        self.assertEqual([c for c in shell.calls() if "accuweather" in c or "inmet" in c or "open-meteo" in c], [],
+                         "nada de misturar fontes")
+
+    def test_the_test_button_answers_the_settings_page(self):
+        def ask(provider, nonce):
+            shell.setting("test-request", {"id": provider, "nonce": nonce})
+            self.assertTrue(shell.wait(lambda: shell.run("return (a.settings.getValue('test-result')||{}).nonce;") == nonce, 5))
+            return shell.run("return a.settings.getValue('test-result').lines;")
+        lines = ask("weatherapi", 1)
+        self.assertEqual([(x["ok"], x["text"]) for x in lines if "now" in x["kinds"]], [(True, "OK")])
+        self.assertIn("não inclui", [x["text"] for x in lines if x["kinds"] == ["pollen"]][0])
+        self.assertFalse(ask("openweather", 2)[0]["ok"])
 
 
 class Options(Case):
@@ -603,7 +701,7 @@ class Options(Case):
         self.assertIn("Índice UV", shell.popup())
 
     def test_portuguese_wind_direction(self):
-        self.network(shell.ok(weather(wind_dir="WSW")))
+        self.network(shell.ok(weather(wind_degree=247)))
         self.refresh()
         self.assertIn("10 km/h (OSO)", shell.popup())
 
@@ -611,7 +709,7 @@ class Options(Case):
         shell.setting("unit", "F")
         t = shell.popup()
         self.assertEqual(shell.panel()["temp"], "93°F")
-        for text in ("93", "°F", "6 mph (NNE)", "6 mi", "Máx. 95° • Mín. 70°"):
+        for text in ("93", "°F", "6 mph (NNE)", "6,2 mi", "Máx. 95° • Mín. 70°"):
             self.assertIn(text, t)
         self.assertFalse([x for x in t if "km" in x])
         time.sleep(1)
@@ -632,17 +730,17 @@ class Options(Case):
 
     def test_late_answer_of_a_replaced_request_is_dropped(self):
         self.network({**shell.ok(weather(temp_c=1)), "delay": 900})
-        shell.run("a._refresh();return 1;")
+        shell.run("a._refresh(true);return 1;")
         self.network(shell.ok(weather(temp_c=2)))
-        shell.run("a._refresh();return 1;")
+        shell.run("a._context=null;a._refresh(true);return 1;")
         time.sleep(1.3)
         self.assertEqual(shell.panel()["temp"], "2°C")
 
     def test_several_changes_make_one_request(self):
         for v in (20, 25, 30):
-            shell.setting("update-interval", v)
+            shell.setting("location", {**GOIANIA, "lat": GOIANIA["lat"] + v / 1000})
         time.sleep(1.2)
-        self.assertEqual(len(shell.calls()), 1, shell.calls())
+        self.assertEqual(len([c for c in shell.calls() if "weatherapi" in c]), 1, shell.calls())
 
 
 class WorldAlerts(Case):
@@ -653,7 +751,7 @@ class WorldAlerts(Case):
         w = weather()
         w["location"]["country"] = "Portugal"
         w["alerts"] = {"alert": list(alerts)}
-        self.network(shell.ok(w))
+        self.network(shell.ok(w), inmet=shell.ok([]))
         self.refresh()
         return shell.run("return " + shell.find("wx-alert") + """.map(b=>{const o=[],i=[];
  const walk=n=>{if(n instanceof imports.gi.St.Label)o.push(n.get_text());else if(n.gicon)i.push(n.gicon.get_file().get_basename());
@@ -691,7 +789,6 @@ class Popup(Case):
         self.open()
         before = shell.box("a.menu.actor")
         self.network(shell.ok(weather(temp_c=17)), inmet=shell.ok(self.HARD))
-        shell.run("a._extras.alerts.at=0;return 1;")
         self.refresh()
         time.sleep(0.4)
         after = shell.box("a.menu.actor")
@@ -704,7 +801,6 @@ class Popup(Case):
 
     def test_redraw_does_not_close_it_when_a_link_has_the_focus(self):
         self.network(inmet=shell.ok(self.HARD))
-        shell.run("a._extras.alerts.at=0;return 1;")
         self.refresh()
         self.open()
         shell.run(f"{shell.find('wx-alert')}[0].grab_key_focus();return 1;")
@@ -727,7 +823,7 @@ class Popup(Case):
         for answer in answers:
             for language in ("pt", "en"):
                 self.network(answer, inmet=shell.ok(self.HARD))
-                shell.run("a._extras.alerts={query:0};return 1;")
+                shell.run("a._context=null;return 1;")
                 shell.setting("language", language)
                 self.refresh()
                 shell.run("a.flyout._expanded=new Set(a._snapshot().alerts.map(x=>x.key));a.flyout._drawn=null;a._render();return 1;")
@@ -747,7 +843,6 @@ class Popup(Case):
                 w = weather()
                 w["current"]["condition"]["text"] = text
                 self.network(shell.ok(w), inmet=shell.ok(alerts))
-                shell.run("a._extras.alerts.at=0;return 1;")
                 self.refresh()
                 self.open(0.4)
                 with self.subTest(text=text, alerts=len(alerts)):
@@ -755,9 +850,13 @@ class Popup(Case):
                     self.assert_no_overflow()
                 widths.add(shell.box("a.menu.actor")[2])
                 shell.run("a.menu.close(false);return 1;")
-        for change in ("a._extras.alerts={query:'5208707',at:0,data:null,failed:true};a._extras.days={query:a._locationQuery(),at:0,data:null,failed:true};",
-                       "a._problem='badKey';", "a._problem='network';a._lastOk=0;", "a._problem=null;a._lastWeather=null;"):
-            shell.run(change + "a.flyout._drawn=null;a._render();return 1;")
+        # sem nada: falhas em todas as fontes, chave recusada, rede fora
+        for answer in (DOWN, http(401, 2006), http(403, 2007)):
+            change = str(answer)
+            self.network(answer, days=DOWN, inmet=DOWN, pollen=DOWN)
+            shell.run("a._context=null;return 1;")
+            self.refresh()
+            self.assertTrue(shell.wait(self.answered))
             self.open(0.4)
             with self.subTest(change=change):
                 self.assert_no_overflow()
@@ -778,7 +877,6 @@ class Popup(Case):
                 self.network(shell.ok(w), pollen=shell.ok({"current": {"grass_pollen": 1234}}))
                 shell.setting("unit", unit)
                 shell.setting("language", language)
-                shell.run("delete a._extras.pollen;return 1;")
                 self.refresh()
                 shell.gsettings("org.cinnamon.desktop.interface", "clock-use-24h", "false")
                 self.open()
@@ -899,22 +997,26 @@ class Lifecycle(Case):
             with open(i18n, "w") as f:
                 f.write(text)
             point(app)
+            # a instância nova chegou a consultar de verdade: parte do zero, já com a rede simulada
+            shell.network(shell.ok(weather()), days=DOWN)
             shell.setting("api-key", "")
-            self.assertTrue(shell.wait(lambda: shell.panel()["cond"] == "TEXTO NOVO", 3), shell.panel())
+            shell.run("a._settleId&&a._clearTimer('_settleId');a._context=null;a._refresh(true);return 1;")
+            self.assertTrue(shell.wait(lambda: shell.panel()["cond"] == "TEXTO NOVO", 8), shell.panel())
         finally:
             point(real)
 
     def test_removed_applet_goes_quiet(self):
         self.network({**shell.ok(weather(temp_c=5)), "delay": 800})
         shell.run("global.__gone=a;a.__render=0;const r=a._render;a._render=function(){this.__render++;r.call(this);};"
-                  "a._refresh();a._onQueryChanged();a.menu.open(false);return 1;")
+                  "a._refresh(true);a._onQueryChanged();a.menu.open(false);return 1;")
+        asked = len(shell.calls())
         enabled = shell.ev("global.settings.get_strv('enabled-applets')")
         try:
             shell.ev("(()=>{global.__gone.__render=0;global.settings.set_strv('enabled-applets',[]);return 1;})()")
             time.sleep(2)
             left = shell.ev("(()=>{const g=global.__gone;return {render:g.__render,calls:g.__calls.length,"
                             "timers:[g._updateId,g._settleId,g._reopenId,g._turnId],probe:g._menuProbe.is_finalized()};})()")
-            self.assertEqual(left, {"render": 0, "calls": 1, "timers": [0, 0, 0, 0], "probe": True})
+            self.assertEqual(left, {"render": 0, "calls": asked, "timers": [0, 0, 0, 0], "probe": True})
             self.assertEqual(shell.ev("imports.ui.main.modalCount"), 0)
         finally:
             shell.ev(f"(()=>{{delete global.__gone;global.settings.set_strv('enabled-applets',{json.dumps(enabled)});return 1;}})()")
@@ -962,22 +1064,14 @@ class SettingsPage(Case):
         with open(os.path.join(ROOT, rel), "rb") as a, open(f"{shell.RUN}/home/.local/share/{rel}", "rb") as b:
             self.assertEqual(a.read(), b.read())
 
-    def test_key_test_button(self):
-        shell.ev("(()=>{const M=imports.ui.main;global.__notify=M.notify;global.__said=[];"
-                 "M.notify=(title,text)=>{global.__said.push(text);};return 1;})()")
-        try:
-            def said():
-                shell.run("global.__said.length=0;a._testKeys();return 1;")
-                self.assertTrue(shell.wait(lambda: shell.ev("global.__said.length") == 1))
-                return shell.ev("global.__said[0]")
-            shell.network(shell.ok(weather()), shell.ok(NO_POLLEN))
-            self.assertEqual(said(), "WeatherAPI.com: OK\nOpen-Meteo: OK")
-            shell.network(http(401, 2006), DOWN)
-            self.assertEqual(said(), "WeatherAPI.com: falhou (HTTP 401)\nOpen-Meteo: falhou (Nome ou serviço desconhecido)")
-            shell.run("a.apiKey='';return 1;")
-            self.assertEqual(said(), "WeatherAPI.com: chave ausente")
-        finally:
-            shell.ev("(()=>{imports.ui.main.notify=global.__notify;delete global.__notify;delete global.__said;return 1;})()")
+    def test_opens_on_the_apis_tab(self):
+        shell.setting("api-keys", {"openweather": {"key": "SEGREDO-OW"}})
+        mark = shell.log_size()
+        shell.run("a.configureApplet(1);return 1;")
+        self.assertTrue(shell.wait(lambda: len(self.windows()) == 1, 20))
+        time.sleep(2)
+        self.assertEqual(len(self.windows()), 1, "a janela continua aberta: a aba carregou")
+        self.assertNotIn("SEGREDO-OW", shell.log(mark))
 
 
 class Looks(Case):
@@ -1028,9 +1122,12 @@ class Looks(Case):
             shell.gsettings("org.cinnamon.theme", "name", theme)
             time.sleep(1.5)
             self.network(inmet=shell.ok(alerts))
-            shell.run("a._extras.alerts={query:0};a._problem=null;return 1;")
             self.refresh()
-            shell.run("a.flyout._expanded=new Set(a._snapshot().alerts.map(x=>x.key));a.flyout._drawn=null;a._problem='network';a._render();return 1;")
+            self.assertTrue(shell.wait(self.answered))
+            self.network(DOWN, days=DOWN, inmet=shell.ok(alerts))         # com os avisos de falha na tela
+            self.refresh()
+            self.assertTrue(shell.wait(self.answered))
+            shell.run("a.flyout._expanded=new Set(a._snapshot().alerts.map(x=>x.key));a.flyout._drawn=null;a._render();return 1;")
             self.open(0.6)
             with self.subTest(theme=theme):
                 self.assert_panel_readable()
@@ -1043,7 +1140,7 @@ class Looks(Case):
                 self.assertEqual(shell.run("return a.flyout.actor.has_style_class_name('wx-light');"), light)
                 for level in ("Grande Perigo", "Perigo", "Perigo Potencial"):
                     self.network(inmet=shell.ok([inmet(1, "Vendaval", level, -2, 9)]))
-                    shell.run("a._extras.alerts={query:0};a._turn=()=>({alert:true,left:60});return 1;")
+                    shell.run("a._turn=()=>({alert:true,left:60});return 1;")
                     self.refresh()
                     self.assertEqual(shell.panel()["temp"], "Vendaval")
                     self.assert_panel_readable(level)
@@ -1107,7 +1204,7 @@ class Looks(Case):
 
     def test_warning_fits_every_panel(self):
         self.network(inmet=shell.ok([inmet(1, "Declínio de Temperatura", "Perigo Potencial", -2, 9)]))
-        shell.run("a._extras.alerts={query:0};a._turn=()=>({alert:true,left:60});return 1;")
+        shell.run("a._turn=()=>({alert:true,left:60});return 1;")
         self.refresh()
         try:
             for side, size in (("bottom", 28), ("bottom", 48), ("left", 32), ("left", 48)):
@@ -1127,7 +1224,7 @@ class Looks(Case):
         shell.gsettings("org.cinnamon", "panels-enabled", "['1:0:left']")
         time.sleep(1.5)
         shell.network({"delay": 60000})
-        shell.run("a._lastWeather=null;a._render();a._refresh();return 1;")
+        shell.run("a._context=null;a._refresh(true);return 1;")
         self.assertEqual(shell.panel()["state"], "loading")
         self.assertEqual(shell.panel()["temp"], "…")
         self.fits("painel lateral carregando")
@@ -1169,7 +1266,6 @@ class SmallScreen(Case):
         alerts = [inmet(i, f"Aviso {i} de tempestade severa com granizo e ventos intensos", "Perigo", -1, 30 + i,
                         "Risco de corte de energia e queda de árvores. " * 9) for i in range(5)]
         self.network(inmet=shell.ok(alerts))
-        shell.run("a._extras.alerts={query:0};return 1;")
         self.refresh()
         shell.run("a.flyout._expanded=new Set(a._snapshot().alerts.map(x=>x.key));a.flyout._drawn=null;a._render();return 1;")
         self.open(0.6)
@@ -1190,7 +1286,6 @@ class SmallScreen(Case):
         self.assertEqual(shell.box("a.flyout.content")[2] + 2, width, "a barra não pode reservar espaço")
         shell.run("a.menu.close(false);return 1;")
         self.network()
-        shell.run("a._extras.alerts={query:0};return 1;")
         self.refresh()
         self.open(0.6)
         self.assertEqual(shell.run(SCROLL), {"overflow": False, "bar": False}, "sem avisos cabe inteiro, sem barra")

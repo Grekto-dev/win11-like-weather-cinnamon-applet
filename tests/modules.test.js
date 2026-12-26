@@ -12,10 +12,14 @@ const Format = require("../format.js");
 const Policy = require("../fetchPolicy.js");
 const WeatherMap = require("../weatherMap.js");
 const Alerts = require("../alerts.js");
-const Forecast = require("../forecast.js");
+const Sun = require("../sun.js");
+const INMET_SOURCE = require("../providers/inmet.js");
 const Content = require("../content.js");
 
 const at = (text) => new Date(`${text}:00-03:00`).getTime();      // horário de Brasília -> ms
+const CARDS = Object.fromEntries(fs.readdirSync(path.join(__dirname, "..", "providers")).filter((f) => f.endsWith(".json"))
+    .map((f) => [f.slice(0, -5), require(`../providers/${f}`)]));
+const fromInmet = async (body) => (await INMET_SOURCE.fetch(["alerts"], { municipality: "5208707" }, async () => body)).alerts;
 const iconExists = (rel) => fs.existsSync(path.join(__dirname, "..", "icons", rel));
 
 test("os dois idiomas têm os mesmos textos e os mesmos campos", () => {
@@ -25,11 +29,13 @@ test("os dois idiomas têm os mesmos textos e os mesmos campos", () => {
     assert.deepEqual(Object.keys(I18n.CONDITIONS.pt), Object.keys(I18n.CONDITIONS.en));
 });
 
-test("todo problema de rede tem explicação", () => {
-    for (const p of ["noKey", "badKey", "quota", "badLocation", "network", "server"]) {
+test("todo problema de uma fonte tem explicação", () => {
+    for (const p of ["noKey", "badKey", "quota", "plan", "badLocation", "network", "server", "noPlace", "unsupported"]) {
         const key = "problem" + p[0].toUpperCase() + p.slice(1);
-        for (const lang of I18n.LANGUAGES) assert.ok(I18n.TEXT[lang][key], `${lang} ${key}`);
+        for (const lang of I18n.LANGUAGES) assert.match(I18n.tr(lang, key, "Fonte X"), /Fonte X/, `${lang} ${key}`);
     }
+    for (const kind of ["Now", "Hours", "Days", "Air", "Pollen"])
+        for (const lang of I18n.LANGUAGES) assert.ok(I18n.TEXT[lang][`kind${kind}`], `${lang} ${kind}`);
 });
 
 test("textos com valor, idioma desconhecido e caracteres especiais", () => {
@@ -69,15 +75,6 @@ test("valor que a API não informou aparece como travessão, nunca como zero", (
     }
 });
 
-test("horários da API nos dois relógios", () => {
-    const cases = [["05:44 AM", "05:44", "5:44 AM"], ["06:51 PM", "18:51", "6:51 PM"], ["12:05 AM", "00:05", "12:05 AM"],
-        ["12:30 PM", "12:30", "12:30 PM"], ["No sunrise", "—", "—"], [undefined, "—", "—"]];
-    for (const [api, h24, h12] of cases) {
-        assert.equal(Format.apiClock(api, true), h24);
-        assert.equal(Format.apiClock(api, false), h12);
-    }
-});
-
 test("datas: hoje, amanhã, dia e hora", () => {
     const now = new Date(at("2026-12-26T13:00"));
     assert.equal(Format.moment(at("2026-12-26T18:05"), now, true, "pt"), "18:05");
@@ -110,16 +107,11 @@ test("novas tentativas e validade do dado", () => {
     assert.ok(!Policy.isUsable(Infinity, 15), "nunca houve dado");
 });
 
-test("motivos de erro da WeatherAPI.com", () => {
-    const e = (code) => ({ error: { code } });
-    assert.equal(Policy.classify(401, e(2006)), "badKey");
-    assert.equal(Policy.classify(401, null), "badKey");
-    assert.equal(Policy.classify(403, e(2008)), "badKey");
-    assert.equal(Policy.classify(403, e(2007)), "quota");
-    assert.equal(Policy.classify(400, e(1006)), "badLocation");
-    assert.equal(Policy.classify(429, e(2012)), "server");
-    assert.equal(Policy.classify(400, e(9999)), "server");
-    assert.equal(Policy.classify(502, null), "server");
+test("motivo geral de um erro HTTP", () => {
+    assert.deepEqual([401, 402, 403, 429, 404, 500, 502].map(Policy.classify),
+        ["badKey", "plan", "plan", "quota", "server", "server", "server"]);
+    assert.ok(["noKey", "badKey", "badLocation", "plan"].every(Policy.needsUser) && !Policy.needsUser("quota"));
+    assert.ok(Policy.retriesSoon("network") && Policy.retriesSoon("server") && !Policy.retriesSoon("plan"));
 });
 
 test("o endereço registrado no log não leva a chave", () => {
@@ -127,20 +119,28 @@ test("o endereço registrado no log não leva a chave", () => {
         "https://api.weatherapi.com/v1/forecast.json");
 });
 
-test("cores de alerta na escala CAP e pólen sem cobertura", () => {
-    assert.deepEqual(["Extreme", "Severe", "Moderate", "Minor", "Unknown", null].map(WeatherMap.getAlertLevel),
-        ["red", "orange", "yellow", "yellow", "yellow", "yellow"]);
-    assert.equal(WeatherMap.summarizePollen({ grass_pollen: null }), null);
-    assert.equal(WeatherMap.summarizePollen(null), null);
-    assert.deepEqual(WeatherMap.summarizePollen({ grass_pollen: 0 }), { level: "low", max: 0 });
-    assert.deepEqual(WeatherMap.summarizePollen({ grass_pollen: 12.4, birch_pollen: 100 }), { level: "veryHigh", max: 100 });
+test("nascer e pôr do sol calculados conferem com os da Open-Meteo", () => {
+    const { sunrise, sunset } = Sun.sunTimes("2026-12-26", -16.67861, -49.25389);
+    const near = (got, want) => assert.ok(Math.abs(got - at(want)) < 4 * 60000, `${new Date(got).toISOString()} ≠ ${want}`);
+    near(sunrise, "2026-12-26T05:43");
+    near(sunset, "2026-12-26T18:51");
+    assert.ok(Sun.isDay(at("2026-12-26T12:00"), -16.7, -49.3) && !Sun.isDay(at("2026-12-26T02:00"), -16.7, -49.3));
+    assert.deepEqual(Sun.sunTimes("2026-12-26", 80, 0), { sunrise: null, sunset: null }, "noite polar");
+    assert.ok(!Sun.isDay(Date.UTC(2026, 11, 26, 12), 80, 0));
 });
 
-test("a leitura antecipada cobre todos os módulos", () => {
+test("a leitura antecipada cobre todos os módulos e fontes", () => {
     const root = path.join(__dirname, "..");
-    const listed = /const MODULES = (\[[^\]]*\]);/.exec(fs.readFileSync(path.join(root, "applet.js"), "utf8"))[1];
-    const files = fs.readdirSync(root).filter((f) => f.endsWith(".js") && f !== "applet.js").map((f) => f.slice(0, -3));
-    assert.deepEqual(JSON.parse(listed).sort(), files.sort());
+    const applet = fs.readFileSync(path.join(root, "applet.js"), "utf8");
+    const list = (name) => JSON.parse(new RegExp(`const ${name} = (\\[[^\\]]*\\]);`).exec(applet)[1]);
+    const files = (dir, ext) => fs.readdirSync(path.join(root, dir)).filter((f) => f.endsWith(ext) && f !== "applet.js")
+        .map((f) => f.slice(0, -ext.length)).sort();
+    assert.deepEqual(list("MODULES").sort(), files(".", ".js"));
+    assert.deepEqual(list("PROVIDERS").sort(), files("providers", ".js"));
+    assert.deepEqual(list("PROVIDERS").sort(), files("providers", ".json"));
+    const page = fs.readFileSync(path.join(root, "api-page.py"), "utf8");
+    const order = JSON.parse(/ORDER = (\[[^\]]*\])/.exec(page)[1].replace(/\s+/g, " "));
+    assert.deepEqual(order, list("PROVIDERS"), "a aba lista as fontes na ordem do applet");
 });
 
 // ---------------------------------------------------------------- avisos
@@ -163,8 +163,8 @@ const PORTO_ALEGRE = [
     inmet(56871, "Tempestade", "Perigo Potencial", "30/12/2026 00:00", "30/12/2026 23:59", STORM),
 ];
 const NOON = at("2026-12-26T12:00");
-const periods = (body, now = NOON, use24h = true, lang = "pt") =>
-    Alerts.group(Alerts.fromInmet(body), now).map((g) => Alerts.periodsText(g, now, use24h, lang));
+const periods = async (body, now = NOON, use24h = true, lang = "pt") =>
+    Alerts.group(await fromInmet(body), now).map((g) => Alerts.periodsText(g, now, use24h, lang));
 
 test("município do INMET: código do IBGE do local escolhido", () => {
     assert.equal(Alerts.municipality({ id: 3462377, country: "BR", admin2: "5208707" }), "5208707");
@@ -174,67 +174,69 @@ test("município do INMET: código do IBGE do local escolhido", () => {
     assert.equal(Alerts.municipality({ id: 2267057, country: "PT", admin2: "1106" }), null);
     assert.equal(Alerts.municipality({ id: 1, country: "BR", admin2: "" }), null);
     assert.equal(Alerts.municipality(null), null);
-    assert.equal(Alerts.inmetUrl("5208707"), "https://apiprevmet3.inmet.gov.br/avisos/getByGeocode/5208707");
 });
 
-test("resposta do INMET: horário de Brasília, grau, texto e endereço", () => {
-    const [heat, storm] = Alerts.fromInmet(GOIANIA);
+test("resposta do INMET: horário de Brasília, grau, texto e endereço", async () => {
+    let asked;
+    await INMET_SOURCE.fetch(["alerts"], { municipality: "5208707" }, async (url) => { asked = url; return []; });
+    assert.equal(asked, "https://apiprevmet3.inmet.gov.br/avisos/getByGeocode/5208707");
+    const [heat, storm] = await fromInmet(GOIANIA);
     assert.deepEqual(heat, {
         event: "Onda de Calor", danger: "Grande Perigo", level: "red", start: at("2026-12-23T12:25"), end: at("2026-12-28T18:00"),
         text: "Risco à saúde. Temperatura 5ºC acima da média por período maior do que 5 dias.", url: "https://avisos.inmet.gov.br/56826",
     });
     assert.equal(storm.level, "yellow");
-    assert.equal(Alerts.fromInmet([{ ...GOIANIA[0], perigo: "Perigo" }])[0].level, "orange");
-    assert.deepEqual(Alerts.fromInmet([]), [], "lista vazia: nenhum aviso");
-    for (const other of [null, {}, "erro", { message: "x" }]) assert.equal(Alerts.fromInmet(other), null, "não é resposta válida");
+    assert.equal((await fromInmet([{ ...GOIANIA[0], perigo: "Perigo" }]))[0].level, "orange");
+    assert.deepEqual(await fromInmet([]), [], "lista vazia: nenhum aviso");
+    for (const other of [null, {}, "erro", { message: "x" }]) await assert.rejects(fromInmet(other), "não é resposta válida");
 });
 
-test("aviso do INMET em formato desconhecido continua aparecendo", () => {
-    const [a] = Alerts.fromInmet([{ tipo: "Vendaval", perigo: "Perigo", alerta: "Ventos de  até 100 km/h.", id: "x/../y" }]);
+test("aviso do INMET em formato desconhecido continua aparecendo", async () => {
+    const [a] = await fromInmet([{ tipo: "Vendaval", perigo: "Perigo", alerta: "Ventos de  até 100 km/h.", id: "x/../y" }]);
     assert.deepEqual([a.start, a.end, a.text, a.url], [null, null, "Ventos de até 100 km/h.", "https://avisos.inmet.gov.br/"]);
     const [g] = Alerts.group([a], NOON);
     assert.ok(g.active);
     assert.equal(Alerts.periodsText(g, NOON, true, "pt"), "Em vigor");
 });
 
-test("avisos iguais de dias seguidos viram um só", () => {
-    assert.deepEqual(periods(GOIANIA), ["Em vigor até 28/12 18:00", "Amanhã"]);
-    assert.deepEqual(periods(PORTO_ALEGRE), ["Em vigor até 23:59 • 28/12 a 30/12"]);
-    assert.deepEqual(periods(PORTO_ALEGRE, NOON, false, "en"), ["In force until 11:59 PM • 12/28 to 12/30"]);
+test("avisos iguais de dias seguidos viram um só", async () => {
+    assert.deepEqual((await periods(GOIANIA)), ["Em vigor até 28/12 18:00", "Amanhã"]);
+    assert.deepEqual((await periods(PORTO_ALEGRE)), ["Em vigor até 23:59 • 28/12 a 30/12"]);
+    assert.deepEqual((await periods(PORTO_ALEGRE, NOON, false, "en")), ["In force until 11:59 PM • 12/28 to 12/30"]);
     const other = { ...PORTO_ALEGRE[0], perigo: "Perigo" };
-    assert.equal(periods([...PORTO_ALEGRE, other]).length, 2, "grau diferente é outro aviso");
-    assert.deepEqual(periods([GOIANIA[1], { ...GOIANIA[1] }]), ["Amanhã"], "repetido");
+    assert.equal((await periods([...PORTO_ALEGRE, other])).length, 2, "grau diferente é outro aviso");
+    assert.deepEqual((await periods([GOIANIA[1], { ...GOIANIA[1] }])), ["Amanhã"], "repetido");
 });
 
-test("como o período de um aviso é escrito", () => {
-    const one = (from, to, now = NOON) => periods([inmet(1, "Tempestade", "Perigo", from, to, "x")], now)[0];
-    assert.equal(one("27/12/2026 11:00", "27/12/2026 23:59"), "Amanhã, 11:00 a 23:59");
-    assert.equal(one("26/12/2026 18:00", "26/12/2026 23:59"), "Hoje, 18:00 a 23:59");
-    assert.equal(one("29/12/2026 11:00", "30/12/2026 18:00"), "29/12 11:00 a 30/12 18:00");
-    assert.equal(one("29/12/2026 00:00", "29/12/2026 23:59"), "29/12");
-    assert.equal(one("27/12/2026 00:00", "28/12/2026 23:59"), "27/12 a 28/12");
-    assert.equal(one("25/12/2026 00:00", "25/12/2026 23:59"), undefined, "vencido");
+test("como o período de um aviso é escrito", async () => {
+    const one = async (from, to, now = NOON) => (await periods([inmet(1, "Tempestade", "Perigo", from, to, "x")], now))[0];
+    assert.equal(await one("27/12/2026 11:00", "27/12/2026 23:59"), "Amanhã, 11:00 a 23:59");
+    assert.equal(await one("26/12/2026 18:00", "26/12/2026 23:59"), "Hoje, 18:00 a 23:59");
+    assert.equal(await one("29/12/2026 11:00", "30/12/2026 18:00"), "29/12 11:00 a 30/12 18:00");
+    assert.equal(await one("29/12/2026 00:00", "29/12/2026 23:59"), "29/12");
+    assert.equal(await one("27/12/2026 00:00", "28/12/2026 23:59"), "27/12 a 28/12");
+    assert.equal(await one("25/12/2026 00:00", "25/12/2026 23:59"), undefined, "vencido");
     const open = Alerts.group([{ event: "a", level: "red", start: at("2026-12-27T10:00"), end: null }], NOON)[0];
     assert.equal(Alerts.periodsText(open, NOON, true, "pt"), "A partir de 27/12 10:00");
 });
 
-test("no Acre, o aviso de um dia inteiro continua sendo daquele dia", () => {
+test("no Acre, o aviso de um dia inteiro continua sendo daquele dia", async () => {
     process.env.TZ = "America/Rio_Branco";
     try {
-        assert.equal(periods([PORTO_ALEGRE[0]])[0], "28/12");
-        assert.equal(periods([GOIANIA[1]])[0], "Amanhã");
-        assert.equal(periods([GOIANIA[0]])[0], "Em vigor até 28/12 16:00", "horário exato: no relógio de quem lê");
+        assert.equal((await periods([PORTO_ALEGRE[0]]))[0], "28/12");
+        assert.equal((await periods([GOIANIA[1]]))[0], "Amanhã");
+        assert.equal((await periods([GOIANIA[0]]))[0], "Em vigor até 28/12 16:00", "horário exato: no relógio de quem lê");
     } finally {
         process.env.TZ = "America/Sao_Paulo";
     }
 });
 
-test("próxima mudança: o começo ou o fim que vier primeiro", () => {
-    const groups = (body, now) => Alerts.group(Alerts.fromInmet(body), now);
-    assert.equal(Alerts.nextChange(groups(GOIANIA, NOON), NOON), at("2026-12-27T00:00"), "a tempestade de amanhã começa");
+test("próxima mudança: o começo ou o fim que vier primeiro", async () => {
+    const groups = async (body, now) => Alerts.group(await fromInmet(body), now);
+    assert.equal(Alerts.nextChange(await groups(GOIANIA, NOON), NOON), at("2026-12-27T00:00"), "a tempestade de amanhã começa");
     const sunday = at("2026-12-27T10:00");
-    assert.equal(Alerts.nextChange(groups(GOIANIA, sunday), sunday), at("2026-12-27T23:59"), "e termina");
-    assert.equal(Alerts.nextChange(groups(PORTO_ALEGRE, NOON), NOON), at("2026-12-26T23:59"));
+    assert.equal(Alerts.nextChange(await groups(GOIANIA, sunday), sunday), at("2026-12-27T23:59"), "e termina");
+    assert.equal(Alerts.nextChange(await groups(PORTO_ALEGRE, NOON), NOON), at("2026-12-26T23:59"));
     assert.equal(Alerts.nextChange([], NOON), null);
     assert.equal(Alerts.nextChange(Alerts.group([{ event: "a", level: "red", start: null, end: null }], NOON), NOON), null);
 });
@@ -251,16 +253,6 @@ test("ordem: gravidade, em vigor, início", () => {
     assert.deepEqual(got, ["vermelho hoje", "vermelho amanhã", "vermelho depois", "laranja", "amarelo hoje"]);
 });
 
-test("avisos da WeatherAPI.com no mesmo formato", () => {
-    const [a] = Alerts.fromWeatherApi({ alerts: { alert: [{ event: "Flood  Warning", severity: "Severe",
-        effective: "2026-12-26T10:00:00-03:00", expires: "2026-12-27T10:00:00-03:00", desc: "a\n b", headline: "h" }] } });
-    assert.deepEqual(a, { event: "Flood Warning", danger: "", level: "orange", start: at("2026-12-26T10:00"),
-        end: at("2026-12-27T10:00"), text: "a b", url: "" });
-    for (const none of [null, {}, { alerts: {} }, { alerts: { alert: null } }]) assert.deepEqual(Alerts.fromWeatherApi(none), []);
-    const bare = Alerts.fromWeatherApi({ alerts: { alert: [{ event: "", severity: null, expires: "amanhã" }] } });
-    assert.deepEqual([bare[0].start, bare[0].end, bare[0].level], [null, null, "yellow"]);
-});
-
 test("todo tipo de aviso do INMET tem desenho próprio e nome em inglês", () => {
     const danger = ["Perigo Potencial", "Perigo", "Grande Perigo"];
     const events = Object.keys(I18n.INMET).filter((k) => !danger.includes(k));
@@ -275,106 +267,32 @@ test("todo tipo de aviso do INMET tem desenho próprio e nome em inglês", () =>
     assert.equal(I18n.inmetText("en", "Tipo novo"), "Tipo novo");
 });
 
-// ---------------------------------------------------------------- previsão
-
-// Três dias como a WeatherAPI.com manda: hora a hora, no relógio do local (deslocamento em horas).
-function weather(first = "2026-12-26", offset = -3, now = "14:56") {
-    const start = Date.parse(`${first}T00:00:00Z`) - offset * 3600000;
-    const pad = (n) => String(n).padStart(2, "0");
-    const date = (i) => new Date(Date.parse(`${first}T00:00:00Z`) + i * 86400000).toISOString().slice(0, 10);
-    const [h, m] = now.split(":").map(Number);
-    return {
-        location: { name: "Goiania", region: "Goias", country: "Brazil", localtime: `${first} ${now}`,
-            localtime_epoch: (start + (h * 60 + m) * 60000) / 1000 + 38 },
-        current: { last_updated_epoch: start / 1000 + 51300, temp_c: 34, temp_f: 93.2, is_day: 1, feelslike_c: 36.4, feelslike_f: 97.5,
-            condition: { code: 1003, text: "Parcialmente nublado" }, wind_kph: 9.7, wind_mph: 6, wind_dir: "WSW", humidity: 40,
-            vis_km: 10, vis_miles: 6, uv: 11.5, air_quality: { "us-epa-index": 1 } },
-        forecast: { forecastday: [0, 1, 2].map((i) => ({
-            date: date(i), astro: { sunrise: "05:44 AM", sunset: "06:51 PM" },
-            day: { maxtemp_c: 35 + i, maxtemp_f: 95 + i, mintemp_c: 21 + i, mintemp_f: 70 + i, daily_chance_of_rain: 10 * i,
-                daily_chance_of_snow: 0, condition: { code: [1000, 1003, 1063][i] } },
-            hour: [...Array(24).keys()].map((n) => ({ time: `${date(i)} ${pad(n)}:00`, time_epoch: start / 1000 + (i * 24 + n) * 3600,
-                temp_c: n, temp_f: n + 32, chance_of_rain: n, chance_of_snow: 0 })),
-        })) },
-    };
-}
-const clock = (w) => w.location.localtime_epoch * 1000;
-
-test("relógio e data do local, em qualquer fuso", () => {
-    assert.equal(Forecast.utcOffset(weather().location), -3 * 3600000);
-    assert.equal(Forecast.utcOffset(weather("2026-12-26", 5.5).location), 5.5 * 3600000);
-    assert.equal(Forecast.utcOffset({ localtime: "2026-12-26 9:05", localtime_epoch: Date.UTC(2026, 11, 26, 9, 5) / 1000 }), 0);
-    assert.equal(Forecast.utcOffset({}), -3 * 3600000, "sem a informação, vale o do computador");
-    const tokyo = weather("2026-12-27", 9, "02:00");        // em Brasília ainda é dia 26
-    assert.equal(Forecast.localDate(tokyo, clock(tokyo)), "2026-12-27");
-    assert.equal(Forecast.today(tokyo, clock(tokyo)).date, "2026-12-27");
-});
-
-test("próximas horas: da atual em diante, passando da meia-noite", () => {
-    const w = weather();
-    assert.deepEqual(Forecast.nextHours(w, clock(w), 5).map((h) => h.hour), [14, 15, 16, 17, 18]);
-    const late = weather("2026-12-26", -3, "22:10");
-    assert.deepEqual(Forecast.nextHours(late, clock(late), 4).map((h) => h.hour), [22, 23, 0, 1]);
-    assert.deepEqual(Forecast.nextHours(w, at("2026-12-26T15:00"), 1).map((h) => h.hour), [15], "na virada, a hora nova");
-    const h = Forecast.nextHours(w, clock(w), 1)[0];
-    assert.deepEqual([h.tempC, h.tempF, h.rain], [14, 46, 14]);
-    assert.deepEqual(Forecast.nextHours({ location: {} }, NOON, 5), []);
-});
-
-// Resposta real da Open-Meteo para Goiânia em 26/12/2026.
-const METEO = { daily: {
-    time: ["2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"],
-    weather_code: [3, 2, 53, 51, 1, 51, 51, 1], temperature_2m_max: [35.6, 36.8, 36.7, 36.3, 37.4, 37.2, 35.8, 37.3],
-    temperature_2m_min: [22.5, 23.0, 24.5, 23.4, 24.0, 25.6, 22.8, 25.9],
-    precipitation_probability_max: [25, 13, 39, 10, 2, 45, 24, 21], cloud_cover_mean: [49, 24, 7, 11, 13, 51, 52, 20],
-} };
-
-test("sete dias a partir de amanhã, com a WeatherAPI.com na frente", () => {
-    const w = weather();
-    const days = Forecast.nextDays(w, Forecast.fromOpenMeteo(METEO), clock(w), 7);
-    assert.deepEqual(days.map((d) => d.date.slice(5)), ["12-27", "12-28", "12-29", "12-30", "12-31", "01-01", "01-02"]);
-    assert.deepEqual(days.map((d) => d.maxC), [36, 37, 36.3, 37.4, 37.2, 35.8, 37.3]);
-    assert.ok(Math.abs(days[2].maxF - 97.34) < 0.01, "graus Fahrenheit calculados");
-    assert.equal(Forecast.nextDays(w, null, clock(w), 7).length, 2, "sem a Open-Meteo, os dias que há");
-    assert.equal(Forecast.nextDays(w, null, clock(w) + 86400000, 7)[0].date, "2026-12-28", "depois da meia-noite, o dia anda");
-});
-
-test("o céu do dia vem da nebulosidade; a chuva, da chance", () => {
-    assert.deepEqual(Forecast.fromOpenMeteo(METEO).map((d) => d.code), [1003, 1003, 1063, 1000, 1000, 1063, 1003, 1003]);
-    assert.equal(Forecast.dailyCode(3, 5, 0), 1000, "código 3 (encoberto) num dia com 5% de nuvens");
-    assert.equal(Forecast.dailyCode(65, 90, 80), 1195);
-    assert.equal(Forecast.dailyCode(75, 90, 40), 1066);
-    assert.equal(Forecast.dailyCode(95, 90, 40), 1087);
-    assert.equal(Forecast.dailyCode(63, 90, null), 1189, "chance não informada");
-    assert.equal(Forecast.dailyCode(2, null, 0), 1003);
-    assert.equal(Forecast.dailyCode(3, undefined, 0), 1009);
-    assert.equal(Forecast.dailyCode(45, 96, 0), 1135);
-    assert.equal(Forecast.dailyCode(45, 40, 0), 1003, "neblina só de manhã");
-    for (const code of [0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99])
-        assert.ok(iconExists(WeatherMap.getConditionIcon(Forecast.dailyCode(code, 95, 90), true)), String(code));
-});
-
-test("resposta sem previsão diária não vira previsão vazia", () => {
-    for (const bad of [null, {}, { daily: {} }, { error: true }]) assert.equal(Forecast.fromOpenMeteo(bad), null);
-    const holes = { daily: { time: ["2026-12-27", "2026-12-28"], temperature_2m_max: [30, null], temperature_2m_min: [null, 1] } };
-    const [day, none] = Forecast.fromOpenMeteo(holes);
-    assert.deepEqual([day.maxC, day.minC, day.minF, day.rain, none], [30, null, null, null, undefined]);
-});
-
 // ---------------------------------------------------------------- conteúdo do painel e do popup
 
-function state(extra = {}) {
-    const w = weather();
+const HOUR = 3600000;
+const HERE = at("2026-12-26T14:56");
+
+function snapshot(extra = {}) {
+    const date = (i) => new Date(Date.UTC(2026, 11, 26 + i)).toISOString().slice(0, 10);
+    const day = (i) => ({ date: date(i), code: i === 1 ? 1003 : 1000, maxC: 35 + i, minC: 21 + i, rain: 10 * (i % 10), sunrise: null, sunset: null });
     return {
-        state: "ready", problem: null, needsUser: false, lang: "pt", unit: "C", use24h: true, now: clock(w), place: "Goiânia, Goiás, Brasil",
-        weather: w, dataTime: new Date(at("2026-12-26T14:45")), days: Forecast.fromOpenMeteo(METEO), daysFailed: false,
-        pollen: { summary: null }, pollenFailed: false, alerts: Alerts.group(Alerts.fromInmet(GOIANIA), clock(w)), alertsNote: null,
-        inmet: true, ...extra,
+        now: HERE, lang: "pt", unit: "C", use24h: true, place: "Goiânia, Goiás, Brasil", offset: -3 * HOUR, busy: false,
+        data: {
+            now: { time: at("2026-12-26T14:45"), tempC: 34, feelsC: 36.4, code: 1003, isDay: true, text: "Parcialmente nublado",
+                windKph: 9.7, windDeg: 250, humidity: 40, visibilityKm: 10, uv: 11.5 },
+            hours: [...Array(12).keys()].map((i) => ({ time: at("2026-12-26T14:00") + i * HOUR, tempC: 14 + i, code: 1000, isDay: true, rain: 14 + i })),
+            days: [...Array(8).keys()].map(day), air: { epa: 1 }, pollen: null,
+        },
+        from: { now: "weatherapi", hours: "weatherapi", days: "weatherapi", air: "weatherapi", pollen: "openmeteo", alerts: "inmet" },
+        at: { now: HERE }, stale: {}, pending: {}, failures: [], cards: CARDS, logos: {}, filled: "openmeteo", fillFailed: undefined,
+        sun: { sunrise: at("2026-12-26T05:44"), sunset: at("2026-12-26T18:51") },
+        alerts: [], alertsFrom: "inmet", placeNote: null, ...extra,
     };
 }
+const alerted = async (body = GOIANIA, now = HERE) => Alerts.group(await fromInmet(body), now);
 
-test("popup completo", () => {
-    const p = Content.popup(state());
+test("popup completo", async () => {
+    const p = Content.popup(snapshot({ alerts: await alerted() }));
     assert.equal(p.notice, null);
     assert.deepEqual(p.now, { icon: "conditions/partly-cloudy-day.svg", temp: "34", unit: "°C", sky: "Parcialmente nublado",
         lines: ["Sensação 36°C", "Máx. 35° • Mín. 21°"] });
@@ -389,64 +307,102 @@ test("popup completo", () => {
         "Visibilidade: 10 km", "Nascer do sol: 05:44", "Pôr do sol: 18:51", "Qualidade do ar: Boa", "Pólen: Indisponível nesta região"]);
     assert.deepEqual([p.updated, p.stale, p.sources.map((s) => s.name)],
         ["Atualizado às 14:45", false, ["WeatherAPI.com", "Open-Meteo", "INMET"]]);
-    assert.deepEqual([p.daysNote, p.alertsNote, p.alertsMore], [null, null, null]);
-    const again = Content.popup(state({ busy: true, problem: "network" }));
+    assert.deepEqual([p.daysNote, p.notes, p.alertsMore], [null, [], null]);
+    const again = Content.popup(snapshot({ busy: true, stale: { now: true } }));
     assert.deepEqual([again.updated, again.stale], ["Atualizando…", false], "consulta pedida pelo usuário");
+    const old = Content.popup(snapshot({ stale: { now: true } }));
+    assert.deepEqual([old.updated, old.stale], ["Sem conexão • dados de 14:45", true]);
 });
 
-test("popup em inglês, Fahrenheit e relógio de 12 horas", () => {
-    const p = Content.popup(state({ lang: "en", unit: "F", use24h: false }));
+test("popup em inglês, Fahrenheit e relógio de 12 horas", async () => {
+    const p = Content.popup(snapshot({ lang: "en", unit: "F", use24h: false, alerts: await alerted() }));
     assert.deepEqual([p.now.temp, p.now.unit, p.now.lines], ["93", "°F", ["Feels like 98°F", "High 95° • Low 70°"]]);
-    assert.deepEqual([p.hours[0].label, p.hours[0].temp, p.days[2].label, p.days[2].max], ["2 PM", "46°", "Tue", "97°"]);
+    assert.deepEqual([p.hours[0].label, p.hours[0].temp, p.days[2].label, p.days[2].max], ["2 PM", "57°", "Tue", "100°"]);
     assert.deepEqual([p.alerts[0].title, p.alerts[0].status], ["Heat wave", "Great danger • In force until 12/28 6:00 PM"]);
     assert.equal(p.details[4].value, "5:44 AM");
 });
 
+test("o texto de um aviso de outra fonte não é traduzido", async () => {
+    const p = Content.popup(snapshot({ lang: "en", alerts: await alerted(), alertsFrom: "apple" }));
+    assert.equal(p.alerts[0].title, "Onda de Calor");
+});
+
+test("fontes: crédito, links, logotipo e marcas que cada uma pede", () => {
+    const logo = { light: "/tmp/l.svg", dark: "/tmp/d.svg", width: 63, height: 24 };
+    const p = Content.popup(snapshot({ from: { now: "openweather", days: "metno" }, filled: undefined, alertsFrom: null, logos: { openweather: logo } }));
+    assert.deepEqual(p.sources.map((s) => [s.name, s.logo, s.links.map((l) => l.name), s.legal]), [
+        ["Weather data provided by OpenWeather", logo, ["ODbL"], null],
+        ["MET Norway", null, ["CC BY 4.0"], "Dados da MET Norway processados pelo applet."]]);
+    const accu = snapshot({ from: { now: "accuweather" }, filled: undefined, alertsFrom: null });
+    assert.match(Content.popup(accu).sources[0].legal, /marcas da AccuWeather/);
+    assert.match(Content.panel(accu).tip, /\nAccuWeather$/, "o crédito aparece também sem abrir o popup");
+});
+
 test("o que falta é dito, não escondido", () => {
-    const p = Content.popup(state({ days: null, daysFailed: true, pollen: null, pollenFailed: true, alertsNote: "alertsError" }));
+    const failures = [{ kind: "days", provider: "openweather", problem: "quota", replaced: true },
+        { kind: "hours", provider: "openweather", problem: "quota", replaced: true },
+        { kind: "alerts", provider: "inmet", problem: "network", replaced: false }];
+    const p = Content.popup(snapshot({ failures, fillFailed: "openmeteo",
+        data: { ...snapshot().data, days: snapshot().data.days.slice(0, 3), pollen: undefined } }));
+    assert.deepEqual(p.notes, [
+        "A cota de OpenWeather acabou. Mostrando dados de Open-Meteo: próximos dias, próximas horas.",
+        "Não foi possível acessar INMET. Pode haver avisos que não aparecem aqui."]);
     assert.equal(p.days.length, 2);
     assert.match(p.daysNote, /Open-Meteo não respondeu/);
-    assert.match(p.alertsNote, /INMET não respondeu/);
     assert.equal(p.details[7].value, "Indisponível no momento");
-    assert.equal(Content.popup(state({ pollen: null })).details[7].value, "…");
-    assert.equal(Content.popup(state({ days: null })).daysNote, null, "ainda carregando não é falha");
+    assert.equal(Content.popup(snapshot({ pending: { pollen: true }, data: { ...snapshot().data, pollen: undefined } })).details[7].value, "…");
+    assert.equal(Content.popup(snapshot({ data: { ...snapshot().data, days: snapshot().data.days.slice(0, 5) } })).daysNote, null,
+        "fonte que dá poucos dias sem ter a quem pedir o resto não é falha");
     const many = Alerts.group([...Array(6).keys()].map((i) => ({ event: `E${i}`, level: "yellow", start: null, end: null, text: "" })), NOON);
-    const q = Content.popup(state({ alerts: many }));
+    const q = Content.popup(snapshot({ alerts: many }));
     assert.deepEqual([q.alerts.length, q.alertsMore], [4, "Mais 2 avisos"]);
+    assert.match(Content.popup(snapshot({ placeNote: "alertsNoPlace" })).notes[0], /escolha a cidade na lista/);
+});
+
+test("pólen em grãos e por índice", () => {
+    const pollen = (value) => Content.popup(snapshot({ data: { ...snapshot().data, pollen: value } })).details[7].value;
+    assert.match(pollen({ level: "high", value: 63, unit: "grains" }), /Alto.*63/);
+    assert.equal(pollen({ level: "low", value: 1, unit: "upi" }), "Baixo");
 });
 
 test("resposta incompleta nunca mostra lixo", () => {
-    const w = weather();
-    w.current = { condition: { code: 1063 }, temp_c: 34, temp_f: 93 };
-    delete w.forecast;
-    const text = JSON.stringify([Content.popup(state({ weather: w, days: null })), Content.panel(state({ weather: w }))]);
+    const now = { time: HERE, tempC: 34, feelsC: null, code: 1063, isDay: true, text: null, windKph: null, windDeg: null,
+        humidity: null, visibilityKm: null, uv: null };
+    const bare = snapshot({ data: { now }, sun: { sunrise: null, sunset: null } });
+    const text = JSON.stringify([Content.popup(bare), Content.panel(bare)]);
     assert.doesNotMatch(text, /NaN|undefined|\(\)|Infinity/);
     assert.match(text, /Sensação —/);
-    assert.equal(Content.popup(state({ weather: w })).now.sky, "Chuva fraca", "sem o texto da API, vale o do applet");
+    assert.equal(Content.popup(bare).now.sky, "Chuva fraca", "sem o texto da API, vale o do applet");
 });
 
-test("sem dado: motivo, botão certo e os avisos do INMET, que não dependem da WeatherAPI.com", () => {
-    const off = (problem, needsUser) => Content.popup(state({ state: "offline", weather: null, problem, needsUser }));
-    assert.deepEqual(off("badKey", true).notice, { icon: "unavailable.svg", title: "Sem conexão",
-        text: "A WeatherAPI.com recusou a chave de API. Confira nas configurações do applet.", action: "configure",
+test("sem dado: motivo, botão certo e os avisos, que não dependem da fonte do tempo", async () => {
+    const alerts = await alerted();
+    const off = (problem) => Content.popup(snapshot({ data: {}, from: { alerts: "inmet" }, filled: undefined, alerts,
+        failures: [{ kind: "now", provider: "weatherapi", problem, replaced: false }] }));
+    assert.deepEqual(off("badKey").notice, { icon: "unavailable.svg", title: "Sem conexão",
+        text: "WeatherAPI.com recusou a chave. Confira nas configurações.", action: "configure",
         actionLabel: "Abrir as configurações" });
-    assert.equal(off("network", false).notice.action, "refresh");
-    assert.equal(off("network", false).alerts.length, 2);
-    assert.deepEqual(off("network", false).sources.map((s) => s.name), ["INMET"]);
-    assert.equal(Content.popup(state({ state: "loading", weather: null, alerts: [] })).notice.title, "Atualizando…");
+    assert.equal(off("plan").notice.action, "configure");
+    assert.equal(off("network").notice.action, "refresh");
+    assert.deepEqual(off("network").notes, [], "o motivo não se repete abaixo");
+    assert.equal(off("network").alerts.length, 2);
+    assert.deepEqual(off("network").sources.map((s) => s.name), ["INMET"]);
+    const loading = Content.popup(snapshot({ data: {}, pending: { now: true }, from: {}, filled: undefined }));
+    assert.equal(loading.notice.title, "Atualizando…");
 });
 
-test("painel: tempo, aviso em vigor mais grave e dica com os dois", () => {
-    const p = Content.panel(state());
+test("painel: tempo, aviso em vigor mais grave e dica com os dois", async () => {
+    const p = Content.panel(snapshot({ alerts: await alerted() }));
     assert.deepEqual([p.first, p.second, p.short, p.icon], ["34°C", "Parc. nublado", "34°", "conditions/partly-cloudy-day.svg"]);
     assert.deepEqual(p.alert, { icon: "alerts/heat-red.svg", level: "red", short: "34°", since: at("2026-12-23T12:25"),
         first: "Onda de Calor", second: "34°C • Em vigor" });
     assert.equal(p.change, at("2026-12-27T00:00"));
     assert.equal(p.tip, "Goiânia, Goiás, Brasil • 34°C • Parc. nublado\nOnda de Calor • Grande Perigo • Em vigor até 28/12 18:00");
-    const tomorrow = Alerts.group(Alerts.fromInmet([GOIANIA[1]]), NOON);
-    assert.equal(Content.panel(state({ alerts: tomorrow })).alert, null, "aviso futuro só no popup");
-    assert.match(Content.panel(state({ problem: "network", alerts: [] })).tip, /\nSem conexão • dados de 14:45$/);
-    const off = Content.panel(state({ state: "offline", problem: "badKey" }));
+    assert.equal(Content.panel(snapshot({ alerts: await alerted([GOIANIA[1]]) })).alert, null, "aviso futuro só no popup");
+    assert.match(Content.panel(snapshot({ stale: { now: true } })).tip, /\nSem conexão • dados de 14:45$/);
+    const replaced = [{ kind: "now", provider: "openweather", problem: "badKey", replaced: true }];
+    assert.match(Content.panel(snapshot({ failures: replaced })).tip, /OpenWeather recusou a chave/);
+    const off = Content.panel(snapshot({ data: {}, failures: [{ kind: "now", provider: "weatherapi", problem: "badKey" }] }));
     assert.deepEqual([off.icon, off.first, off.second, off.alert], ["unavailable.svg", "", "Sem conexão", null]);
-    assert.equal(Content.panel(state({ state: "loading" })).short, "…");
+    assert.equal(Content.panel(snapshot({ data: {}, pending: { now: true } })).short, "…");
 });

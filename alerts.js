@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Grekto-dev
-// Avisos meteorológicos num formato só: INMET no Brasil, WeatherAPI.com nos demais países.
+// Avisos meteorológicos no formato comum das fontes: município do INMET, agrupamento e períodos.
 // Funções puras: nada aqui depende do Cinnamon.
 //
 // Aviso: {event, danger, level: "red"|"orange"|"yellow", start, end (ms ou null), text, url}
 
-const { getAlertLevel } = require("./weatherMap");
 const { tr } = require("./i18n");
 const Format = require("./format");
 
 const MINUTE = 60000;
 const DAY = 24 * 60 * MINUTE;
 const RANK = { red: 0, orange: 1, yellow: 2 };
-
-const INMET_SITE = "https://avisos.inmet.gov.br/";
-const INMET_LEVEL = { "grande perigo": "red", "perigo": "orange", "perigo potencial": "yellow" };
 
 // O INMET organiza os avisos por município (código do IBGE), que no Brasil é o "admin2" do seletor de
 // local. Nestes lugares o GeoNames traz o código do município vizinho, ou nenhum, como na cidade de São
@@ -71,58 +67,6 @@ function municipality(place) {
     return /^\d{7}$/.test(code) ? code : null;
 }
 
-function inmetUrl(code) {
-    return `https://apiprevmet3.inmet.gov.br/avisos/getByGeocode/${code}`;
-}
-
-function clean(text) {
-    return String(text || "").replace(/\s+/g, " ").trim();
-}
-
-// Os horários do INMET são sempre os de Brasília (UTC-3), mesmo nos avisos para o Acre ou o Amazonas.
-function brasilia([day, month, year, hour, minute]) {
-    return Date.UTC(year, month - 1, day, Number(hour) + 3, minute);
-}
-
-// "INMET publica aviso iniciando em: 23/12/2026 12:25. Terminando em: 28/12/2026 18:00. Risco à saúde. …"
-const PERIOD = new RegExp("^.*?iniciando em:\\s*(\\d{2})/(\\d{2})/(\\d{4})\\s+(\\d{1,2}):(\\d{2})\\.?\\s*" +
-    "terminando em:\\s*(\\d{2})/(\\d{2})/(\\d{4})\\s+(\\d{1,2}):(\\d{2})\\.?\\s*", "i");
-
-// null = a resposta não é uma lista de avisos (diferente de lista vazia, que quer dizer "nenhum aviso").
-function fromInmet(body) {
-    if (!Array.isArray(body)) return null;
-    return body.filter((a) => a && a.tipo).map((a) => {
-        const text = clean(a.alerta);
-        const m = PERIOD.exec(text);
-        return {
-            event: clean(a.tipo),
-            danger: clean(a.perigo),
-            level: INMET_LEVEL[clean(a.perigo).toLowerCase()] || "yellow",
-            start: m ? brasilia(m.slice(1, 6)) : null,
-            end: m ? brasilia(m.slice(6, 11)) : null,
-            text: m ? text.slice(m[0].length) : text,
-            url: INMET_SITE + (/^\d+$/.test(a.id) ? a.id : ""),
-        };
-    });
-}
-
-function fromWeatherApi(weather) {
-    const list = weather && weather.alerts && Array.isArray(weather.alerts.alert) ? weather.alerts.alert : [];
-    const time = (iso) => {
-        const t = Date.parse(iso);
-        return isNaN(t) ? null : t;
-    };
-    return list.map((a) => ({
-        event: clean(a.event),
-        danger: "",
-        level: getAlertLevel(a.severity),
-        start: time(a.effective),
-        end: time(a.expires),
-        text: clean(a.desc || a.headline),
-        url: "",
-    }));
-}
-
 // Avisos iguais emitidos para dias diferentes viram um só, com os períodos em sequência; os vencidos
 // saem. Ordem: do mais grave para o menos grave; no empate, o que está em vigor e o que começa antes.
 function group(list, now) {
@@ -175,4 +119,4 @@ function periodsText(alert, now, use24h, lang) {
     return alert.periods.map((p) => periodText(p, now, use24h, lang)).join(" • ");
 }
 
-module.exports = { INMET_SITE, municipality, inmetUrl, fromInmet, fromWeatherApi, group, nextChange, periodsText };
+module.exports = { municipality, group, nextChange, periodsText };

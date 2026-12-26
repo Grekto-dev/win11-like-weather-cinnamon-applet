@@ -1,0 +1,51 @@
+{
+  "id": "meteosource",
+  "name": "Meteosource",
+  "provides": [
+    "now",
+    "hours",
+    "days",
+    "air",
+    "alerts"
+  ],
+  "groups": [
+    [
+      "now",
+      "hours",
+      "days"
+    ],
+    [
+      "air"
+    ],
+    [
+      "alerts"
+    ]
+  ],
+  "keys": [
+    {
+      "id": "key",
+      "label": {
+        "pt": "Chave da API",
+        "en": "API key"
+      }
+    },
+    {
+      "id": "plan",
+      "label": {
+        "pt": "Plano pago: startup, standard ou flexi (vazio = grátis)",
+        "en": "Paid plan: startup, standard or flexi (empty = free)"
+      },
+      "optional": true,
+      "type": "text"
+    }
+  ],
+  "signup": "https://www.meteosource.com/client/sign-up",
+  "site": "https://www.meteosource.com/",
+  "credit": "Meteosource",
+  "terms": "https://www.meteosource.com/terms-of-service",
+  "notes": {
+    "pt": "Plano grátis: 400 consultas por dia, sem cartão, só uso não comercial, crédito com link; 24 horas, 7 dias, textos em inglês, sem umidade, UV, sensação nem chance de chuva. Avisos (EUA, UE e Canadá) exigem plano Startup ou acima; qualidade do ar, Standard ou Flexi (índice estimado pelos limites da US EPA).",
+    "en": "Free plan: 400 calls a day, no card, non-commercial use only, credit with a link; 24 hours, 7 days, English texts, no humidity, UV, feels-like or rain chance. Alerts (US, EU and Canada) need Startup or above; air quality needs Standard or Flexi (estimated with US EPA breakpoints)."
+  },
+  "paidAlerts": true
+}

@@ -1,0 +1,15 @@
+{
+  "id": "weatherapi",
+  "name": "WeatherAPI.com",
+  "provides": ["now", "hours", "days", "air", "pollen", "alerts"],
+  "groups": [["now", "hours", "days", "air", "alerts"], ["pollen"]],
+  "keys": [{"id": "key", "label": {"pt": "Chave da WeatherAPI.com", "en": "WeatherAPI.com key"}}],
+  "signup": "https://www.weatherapi.com/signup.aspx",
+  "site": "https://www.weatherapi.com/",
+  "credit": "WeatherAPI.com",
+  "terms": "https://www.weatherapi.com/terms.aspx",
+  "notes": {
+    "pt": "Plano grátis: 100 mil consultas por mês, previsão de 3 dias (os outros vêm da Open-Meteo), avisos limitados. Pólen só a partir do plano Starter, pago (EUA, Canadá, Reino Unido e Europa).",
+    "en": "Free plan: 100,000 calls a month, 3-day forecast (the other days come from Open-Meteo), limited alerts. Pollen needs the paid Starter plan or higher (US, Canada, UK and Europe)."
+  }
+}

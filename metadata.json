@@ -3,7 +3,7 @@
     "name": "Win11 Weather",
     "description": "Windows 11-like weather applet: next hours, 7 days and official warnings (WeatherAPI.com, Open-Meteo, INMET), with an offline world location database (GeoNames)",
     "max-instances": -1,
-    "version": "1.2.0",
+    "version": "1.3.0",
     "author": "Grekto-dev",
     "website": "https://github.com/Grekto-dev/win11-like-weather-cinnamon-applet"
 }

@@ -7,18 +7,24 @@ const Main = imports.ui.main;
 const { St, Gio, GLib, Clutter, Soup } = imports.gi;
 const ByteArray = imports.byteArray;
 
-// O require() do Cinnamon lê um arquivo por vez, com a tela inteira parada: num HD ocupado, estes módulos
+// Fontes de dados: cada uma tem a ficha (.json) e o adaptador (.js) em providers/ (ver providers/CONTRACT.md).
+const PROVIDERS = ["weatherapi", "openmeteo", "metno", "openweather", "visualcrossing", "pirateweather", "tomorrow",
+    "meteosource", "accuweather", "apple", "inmet"];
+// O require() do Cinnamon lê um arquivo por vez, com a tela inteira parada: num HD ocupado, estes arquivos
 // levavam até 1,8 s. Pedidos antes todos juntos, levam 0,1 s, e o require() já os acha na memória.
-const MODULES = ["i18n", "format", "fetchPolicy", "weatherMap", "alerts", "forecast", "content", "anim", "flyout"];
-preload(MODULES);
+const MODULES = ["i18n", "format", "fetchPolicy", "weatherMap", "alerts", "sun", "store", "httpcache", "engine", "content", "anim",
+    "flyout"];
+preload([...MODULES.map((m) => `${m}.js`), ...[].concat(...PROVIDERS.map((p) => [`providers/${p}.js`, `providers/${p}.json`]))]);
 
 // require() recarrega estes módulos junto com o applet; por imports.* o Cinnamon manteria a versão
 // antiga na memória até ser reiniciado.
 const { tr, normalize } = require("./i18n");
 const Policy = require("./fetchPolicy");
-const WeatherMap = require("./weatherMap");
 const Alerts = require("./alerts");
-const Forecast = require("./forecast");
+const Sun = require("./sun");
+const Store = require("./store");
+const HttpCache = require("./httpcache");
+const Sources = require("./engine");
 const Content = require("./content");
 const { WeatherMenu, Flyout } = require("./flyout");
 
@@ -27,9 +33,7 @@ const PANEL_ICON_SIZE = 24;
 const PANEL_MARGIN = 4;             // margem do botão até a borda do painel
 const NARROW_PANEL = 36;            // barra lateral mais estreita que isto precisa da margem para o texto
 const SETTLE_MS = 600;              // a página de configurações grava várias chaves seguidas
-// Validade, em minutos, das consultas que completam a principal. A Open-Meteo recalcula a previsão de hora
-// em hora no máximo, e o pólen uma vez por dia; o INMET publica avisos a qualquer momento.
-const FRESH = { pollen: 60, days: 60, alerts: 10 };
+const TOKEN_MINUTES = 30;           // validade em que se reaproveita o token assinado da Apple
 // Minutos em que o aviso em vigor fica no botão da barra, a cada ciclo; no resto do tempo, a temperatura.
 // No Windows, o aviso ficou uns 4 minutos e a temperatura mais de 30 (docs/REFERENCE.md).
 const TURN = { alert: 3, cycle: 30 };
@@ -39,7 +43,7 @@ function preload(names) {
     context.push_thread_default();
     let pending = names.length;
     for (const name of names) {
-        Gio.File.new_for_path(`${__dirname}/${name}.js`).load_contents_async(null, (file, res) => {
+        Gio.File.new_for_path(`${__dirname}/${name}`).load_contents_async(null, (file, res) => {
             pending--;
             try {
                 file.load_contents_finish(res);
@@ -64,15 +68,15 @@ class Win11WeatherApplet extends Applet.Applet {
         this._settleId = 0;
         this._reopenId = 0;
         this._settingsPid = 0;
-        this._cancellable = null;
         this._requested = null;     // assinatura da última consulta feita
-        this._problem = null;       // motivo da última falha (ver fetchPolicy.js) ou null
+        this._context = null;       // local, chaves e idioma a que os dados recebidos se referem
         this._failures = 0;
-        this._lastWeather = null;
-        this._lastQuery = null;     // local a que _lastWeather se refere
-        this._lastOk = 0;
-        this._extras = {};          // pollen, days, alerts: {query, at, data, failed}
-        this._nearest = null;       // {query, code}: município das coordenadas digitadas à mão
+        this._nearest = null;       // {query, place}: lugar mais próximo das coordenadas digitadas à mão
+        this._finding = null;       // coordenadas cujo lugar está sendo procurado
+        this._logged = new Map();   // fonte -> último motivo registrado no log
+        this._apple = null;         // token assinado: {of, token, at}
+        this._needsKeys = false;    // o aviso do popup pede para rever as chaves
+        this._brands = new Map();   // endereço de logotipo -> arquivo baixado, ou null enquanto não há
         this._turnId = 0;
         this._busy = false;         // consulta pedida pelo usuário, ainda sem resposta
 
@@ -80,6 +84,13 @@ class Win11WeatherApplet extends Applet.Applet {
         this._httpSession.timeout = 15;
         this._httpSession.user_agent = `win11-weather-cinnamon/${metadata.version} (+${metadata.website})`;
 
+        this._loadCards();
+        this._engine = new Sources.Engine({
+            cards: this._cards, now: () => Date.now(),
+            request: (id, kinds, maxAge) => this._request(id, kinds, maxAge),
+            problem: (id, error) => this._problemOf(id, error),
+            changed: () => this._onData(),
+        });
         this._bindSettings(instanceId);
         this._buildPanel();
         this._buildMenu(orientation);
@@ -97,12 +108,55 @@ class Win11WeatherApplet extends Applet.Applet {
         const query = () => this._onQueryChanged();
         this.settings.bind("api-key", "apiKey", query);
         this.settings.bind("openmeteo-key", "openMeteoKey", query);
+        this.settings.bind("api-keys", "apiKeys", query);
+        this.settings.bind("sources", "sources", query);
         this.settings.bind("location", "location", query);
         this.settings.bind("custom-latlon", "customLatLon", query);
         this.settings.bind("language", "language", () => this._onLanguageChanged());
         this.settings.bind("unit", "unit", () => this._render());
         this.settings.bind("panel-alerts", "panelAlerts", () => this._render());
         this.settings.bind("update-interval", "updateInterval", query);
+        this.settings.bind("test-request", "testRequest", () => this._testProvider());
+    }
+
+    // ------------------------------------------------------------ fontes
+
+    // As fichas já estão na memória (preload); uma fonte sem os dois arquivos fica de fora.
+    _loadCards() {
+        this._cards = {};
+        for (const id of PROVIDERS) {
+            try {
+                const file = Gio.File.new_for_path(`${this.metadata.path}/providers/${id}.json`);
+                this._cards[id] = JSON.parse(ByteArray.toString(file.load_contents(null)[1]));
+            } catch (e) {
+                global.logWarning(`[win11-weather] ficha da fonte ${id}: ${e.message}`);
+            }
+        }
+    }
+
+    _adapter(id) {
+        return require(`./providers/${id}`);
+    }
+
+    // {fonte: {campo: valor}}. As duas chaves mais antigas continuam nas opções próprias.
+    _keys() {
+        const out = {};
+        for (const id of Object.keys(this._cards)) {
+            const stored = (this.apiKeys && this.apiKeys[id]) || {};
+            out[id] = {};
+            for (const field of this._cards[id].keys) out[id][field.id] = String(stored[field.id] || "").trim();
+        }
+        if (out.weatherapi) out.weatherapi.key = String(this.apiKey || "").trim();
+        if (out.openmeteo) out.openmeteo.key = String(this.openMeteoKey || "").trim();
+        return out;
+    }
+
+    _selection() {
+        return Sources.selection(this.sources, this._cards);
+    }
+
+    _plan() {
+        return Sources.plan(this._selection(), this._cards, this._keys(), this._place());
     }
 
     _lang() {
@@ -117,45 +171,107 @@ class Win11WeatherApplet extends Applet.Applet {
         return Math.max(5, Number(this.updateInterval) || 15);
     }
 
-    _key(value) {
-        return String(value || "").trim();
-    }
-
-    // Coordenadas manuais ("lat,lon") têm prioridade; depois o local escolhido no seletor.
-    _locationQuery() {
-        const manual = this._manualCoordinates();
-        if (manual) return manual;
-        const loc = this.location;
-        if (loc && isFinite(loc.lat) && isFinite(loc.lon)) return `${loc.lat},${loc.lon}`;
-        return "auto:ip";
-    }
+    // ------------------------------------------------------------ local
 
     _manualCoordinates() {
         const text = String(this.customLatLon || "").replace(/\s+/g, "");
         return /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(text) ? text : null;
     }
 
-    // O nome do seletor só vale quando é ele que define o local.
-    _placeName() {
-        if (!this._manualCoordinates() && this.location && this.location.label) return this.location.label;
-        const place = this._lastWeather ? this._lastWeather.location : null;
-        return place ? [place.name, place.region].filter(Boolean).join(", ") : "";
+    // Coordenadas manuais ("lat,lon") têm prioridade; depois o local escolhido no seletor. Para as manuais,
+    // país, município e nome vêm do lugar mais próximo no banco de locais (ver _findPlace).
+    _place() {
+        const manual = this._manualCoordinates();
+        let lat, lon, found;
+        if (manual) {
+            [lat, lon] = manual.split(",").map(Number);
+            found = this._nearest && this._nearest.query === manual ? this._nearest.place : null;
+        } else {
+            found = this.location || null;
+            [lat, lon] = found ? [Number(found.lat), Number(found.lon)] : [NaN, NaN];
+        }
+        return {
+            lat, lon, country: (found && found.country) || "", municipality: Alerts.municipality(found),
+            label: (found && found.label) || (manual ? manual.replace(",", ", ") : ""),
+        };
+    }
+
+    // No seletor o país e o município já vêm com o local. Para coordenadas digitadas à mão, só o banco de
+    // locais sabe, e quem o lê é o Python.
+    _findPlace(callback) {
+        const query = this._manualCoordinates();
+        const wanted = `${query} ${this._lang()}`;
+        if (!query || (this._nearest && this._nearest.wanted === wanted)) {
+            callback();
+            return;
+        }
+        if (this._finding === query) return;
+        this._finding = query;
+        const done = (place) => {
+            if (this._destroyed || this._finding !== query) return;
+            this._finding = null;
+            this._nearest = { query, wanted, place };
+            if (this._manualCoordinates() === query) {
+                this._render();
+                callback();
+            }
+        };
+        this._python(["locationdb.py", ...query.split(","), this._lang()], (ok, out, error) => {
+            let place = null;
+            try {
+                place = ok ? JSON.parse(out) : null;
+            } catch (e) {
+                error = e.message;
+            }
+            if (!ok) this._log(error, "locationdb.py");
+            done(place);
+        });
+    }
+
+    // Roda um dos programas em Python do applet, sem parar o Cinnamon: callback(ok, saída, erro).
+    _python([script, ...args], callback) {
+        try {
+            const process = Gio.Subprocess.new(["/usr/bin/python3", `${this.metadata.path}/${script}`, ...args],
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
+            process.communicate_utf8_async(null, null, (_process, res) => {
+                try {
+                    const [, out, err] = process.communicate_utf8_finish(res);
+                    callback(process.get_successful(), out, String(err || "").trim().split("\n").pop());
+                } catch (e) {
+                    callback(false, "", e.message);
+                }
+            });
+        } catch (e) {
+            callback(false, "", e.message);
+        }
+    }
+
+    // O que, mudando, invalida os dados já recebidos.
+    _dataContext() {
+        const place = this._place();
+        return JSON.stringify([this._keys(), place.lat, place.lon]);
     }
 
     _signature() {
-        return JSON.stringify([this._key(this.apiKey), this._key(this.openMeteoKey), this._locationQuery(),
-            this._lang(), this._interval()]);
+        return JSON.stringify([this._dataContext(), this._selection(), this._interval(), this._lang()]);
     }
 
     // A tela muda na hora; a rede espera o usuário terminar. O Cinnamon avisa "location" a cada
     // gravação de qualquer opção, por isso a comparação com a última consulta.
     _onQueryChanged() {
         if (this._destroyed) return;
+        // Local ou chave novos: o dado anterior sai da tela já, sem esperar a consulta.
+        const context = this._dataContext();
+        if (this._context !== null && context !== this._context) {
+            this._context = context;
+            this._engine.reset();
+            this._requested = null;
+        }
         this._render();
         this._clearTimer("_settleId");
         this._settleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SETTLE_MS, () => {
             this._settleId = 0;
-            if (this._problem || this._signature() !== this._requested) this._refresh();
+            if (this._view().failures.length || this._signature() !== this._requested) this._refresh();
             return GLib.SOURCE_REMOVE;
         });
     }
@@ -163,6 +279,7 @@ class Win11WeatherApplet extends Applet.Applet {
     _onLanguageChanged() {
         if (this._destroyed) return;
         this._relabelContextMenu();
+        this._engine.expire();
         this._onQueryChanged();
         this._reopenSettingsWindow();
     }
@@ -179,7 +296,7 @@ class Win11WeatherApplet extends Applet.Applet {
         this._network = Gio.NetworkMonitor.get_default();
         this._networkId = this._network.connect("network-changed", (_monitor, available) => {
             if (!available || this._destroyed) return;
-            if (this._problem || this._ageMinutes() > this._interval()) this._schedule(2);
+            if (this._view().failures.length || this._ageMinutes() > this._interval()) this._schedule(2);
         });
         // Tema ou tamanho do texto mudou: as duas linhas podem não caber mais na barra.
         this._theme = St.ThemeContext.get_for_stage(global.stage);
@@ -296,47 +413,36 @@ class Win11WeatherApplet extends Applet.Applet {
 
     // ------------------------------------------------------------ estado e desenho
 
+    _view() {
+        return this._engine.view(this._plan(), this._interval());
+    }
+
     // Relógio de parede, porque o monotônico não conta o tempo suspenso.
-    _ageMinutes() {
-        return this._lastOk ? (Date.now() - this._lastOk) / 60000 : Infinity;
-    }
-
-    // "ready": há dado válido para o local atual; "loading": primeira consulta em andamento;
-    // "offline": sem dado que possa ser mostrado.
-    _state() {
-        if (this._problem && Policy.needsUser(this._problem)) return "offline";
-        if (this._lastWeather && this._lastQuery === this._locationQuery() &&
-            Policy.isUsable(this._ageMinutes(), this._interval())) return "ready";
-        return this._problem ? "offline" : "loading";
-    }
-
-    // Resposta guardada de uma consulta complementar, se for a do local atual.
-    _extra(name, query) {
-        const extra = this._extras[name];
-        return extra && extra.query === query ? extra : { data: null, failed: false };
+    _ageMinutes(view = this._view()) {
+        return view.at.now ? (Date.now() - view.at.now) / 60000 : Infinity;
     }
 
     // Tudo o que content.js precisa para escrever o painel e o popup.
     _snapshot() {
         const now = Date.now();
-        const state = this._state();
-        const ready = state === "ready";
-        const weather = ready ? this._lastWeather : null;
-        const query = this._locationQuery();
-        const [days, pollen] = [this._extra("days", query), this._extra("pollen", query)];
-        const code = this._municipality();
-        const warnings = this._extra("alerts", code);
-        const inmet = Boolean(code);
-        const official = inmet && warnings.data ? warnings.data : [];
-        const brazil = weather !== null && weather.location.country === "Brazil";
-        const epoch = ready ? weather.current.last_updated_epoch : 0;
+        const view = this._view();
+        const place = this._place();
+        // Sem a informação da fonte, o local está no fuso do computador.
+        const offset = view.offset === undefined ? -new Date(now).getTimezoneOffset() * 60000 : view.offset;
+        const date = new Date(now + offset).toISOString().slice(0, 10);
+        const day = (view.data.days || []).find((d) => d.date === date);
+        const computed = Sun.sunTimes(date, place.lat, place.lon);
+        const chosen = this._selection().alerts;
+        const missing = place.country === "BR" && !place.municipality && (chosen === "auto" || chosen === "inmet") &&
+            !Sources.exclusive(this._selection(), this._cards);
         return {
-            state, now, weather, busy: this._busy, problem: this._problem, needsUser: Policy.needsUser(this._problem),
-            lang: this._lang(), unit: this.unit, use24h: this._use24h(), place: this._placeName(),
-            dataTime: new Date(epoch ? epoch * 1000 : this._lastOk),
-            days: days.data, daysFailed: days.failed, pollen: pollen.data, pollenFailed: pollen.failed,
-            alerts: Alerts.group(official.length ? official : Alerts.fromWeatherApi(weather), now),
-            alertsNote: warnings.failed ? "alertsError" : brazil && code === null ? "alertsNoPlace" : null, inmet,
+            now, lang: this._lang(), unit: this.unit, use24h: this._use24h(), place: place.label, offset,
+            data: view.data, from: view.from, at: view.at, stale: view.stale, pending: view.pending, filled: view.filled,
+            fillFailed: view.fillFailed, logos: this._logos([...Object.values(view.from), view.from.alerts]),
+            failures: view.failures.filter((f) => f.problem !== "noPlace"), cards: this._cards, busy: this._busy,
+            sun: { sunrise: (day && day.sunrise) || computed.sunrise, sunset: (day && day.sunset) || computed.sunset },
+            alerts: Alerts.group(view.data.alerts || [], now), alertsFrom: view.from.alerts || null,
+            placeNote: missing ? "alertsNoPlace" : null,
         };
     }
 
@@ -344,9 +450,11 @@ class Win11WeatherApplet extends Applet.Applet {
         if (this._destroyed) return;
         const snapshot = this._snapshot();
         this._drawPanel(Content.panel(snapshot));
+        const popup = Content.popup(snapshot);
+        this._needsKeys = Boolean(popup.notice && popup.notice.action === "configure");
         this.flyout.relabel(this._tr("refresh"), this._tr("configure"));
-        this.flyout.draw(Content.popup(snapshot));
         this._applyTone(this._menuProbe, this.flyout.actor);
+        this.flyout.draw(popup);
     }
 
     // O aviso em vigor e o tempo se revezam no botão, como no Windows. O ciclo conta do início do aviso: ele
@@ -395,11 +503,11 @@ class Win11WeatherApplet extends Applet.Applet {
         this.flyout = new Flyout(this.menu, {
             svg: (path, size) => this._svg(path, size),
             refresh: () => this._refresh(true),
-            configure: () => leave(() => this.configureApplet()),
+            configure: () => leave(() => this.configureApplet(this._needsKeys ? 1 : 0)),
             open: (url) => leave(() => Gio.app_info_launch_default_for_uri(url, global.create_app_launch_context())),
         });
         this.menu.connect("open-state-changed", (_menu, open) => {
-            if (open && !this._problem && this._ageMinutes() > this._interval()) this._refresh();
+            if (open && !this._view().failures.length && this._ageMinutes() > this._interval()) this._refresh();
         });
         // O popup tem cores próprias; este ator invisível diz se os menus do tema em uso são claros.
         this._menuProbe = new St.Widget({ style_class: "menu", visible: false });
@@ -429,207 +537,263 @@ class Win11WeatherApplet extends Applet.Applet {
         });
     }
 
-    _weatherUrl(path, extra) {
-        const key = encodeURIComponent(this._key(this.apiKey));
-        return `https://api.weatherapi.com/v1/${path}?key=${key}&q=${encodeURIComponent(this._locationQuery())}${extra}`;
+    // ------------------------------------------------------------ logotipos exigidos pelos termos
+    // Não vão no repositório: o applet baixa o oficial do próprio provedor quando a fonte é usada, ou usa o
+    // arquivo que o usuário escolheu (o provedor que bloqueia o download automático).
+
+    _logos(ids) {
+        const out = {};
+        for (const id of new Set(ids)) {
+            const logo = this._cards[id] && this._cards[id].logo;
+            if (!logo) continue;
+            const keys = this._keys()[id];
+            const local = (path) => (path ? path.replace(/^file:\/\//, "") : null);
+            out[id] = {
+                width: logo.width, height: logo.height, plate: Boolean(logo.plate),
+                light: logo.field ? local(keys[logo.field]) : this._brand(id, "light", logo.light),
+                dark: logo.field ? local(keys[logo.darkField]) : this._brand(id, "dark", logo.dark),
+            };
+        }
+        return out;
     }
 
-    _openMeteoUrl(host, path, query) {
-        const key = this._key(this.openMeteoKey);
-        // Plano comercial da Open-Meteo: hosts "customer-*" + parâmetro apikey.
-        const h = key ? `customer-${host}` : host;
-        return `https://${h}/v1/${path}?${query}` + (key ? `&apikey=${encodeURIComponent(key)}` : "");
+    // Arquivo do logotipo, ou null enquanto baixa (o popup é redesenhado quando chegar). Uma tentativa por sessão.
+    _brand(id, tone, address) {
+        const url = typeof address === "string" ? address : address[this._lang()] || address.en;
+        if (this._brands.has(url)) return this._brands.get(url);
+        const folder = `${GLib.get_user_cache_dir()}/${UUID}/brands`;
+        const path = `${folder}/${id}-${tone}-${url.split("/").pop()}`;
+        const have = GLib.file_test(path, GLib.FileTest.EXISTS);
+        this._brands.set(url, have ? path : null);
+        if (have) return path;
+        this._download(url, (bytes) => {
+            if (this._destroyed) return;
+            GLib.mkdir_with_parents(folder, 0o755);
+            Gio.File.new_for_path(path).replace_contents_bytes_async(bytes, null, false, Gio.FileCreateFlags.NONE, null,
+                (file, res) => {
+                    try {
+                        file.replace_contents_finish(res);
+                    } catch (e) {
+                        this._log(e.message, url);
+                        return;
+                    }
+                    this._brands.set(url, path);
+                    this._render();
+                });
+        });
+        return null;
     }
 
-    // force: o usuário pediu; vale também para as consultas complementares que ainda não venceram.
+    _download(url, callback) {
+        const msg = Soup.Message.new("GET", url);
+        const done = (status, bytes) => {
+            if (status === 200 && bytes && bytes.get_size()) callback(bytes);
+            else this._log(`HTTP ${status}`, url);
+        };
+        if (typeof this._httpSession.send_and_read_async === "function") {
+            this._httpSession.send_and_read_async(msg, GLib.PRIORITY_DEFAULT, null, (session, res) => {
+                try {
+                    done(msg.get_status(), session.send_and_read_finish(res));
+                } catch (e) {
+                    done(0, null);
+                }
+            });
+        } else {
+            this._httpSession.queue_message(msg, (_session, message) => done(message.status_code, message.response_body_data));
+        }
+    }
+
+    // force: o usuário pediu; nada guardado serve.
     _refresh(force = false) {
         if (this._destroyed) return;
-        if (this._cancellable) this._cancellable.cancel();
-        const cancellable = this._cancellable = new Gio.Cancellable();
         this._requested = this._signature();
         this._schedule(this._interval() * 60);
-        this._fetchAlerts(cancellable, force);
-
-        if (!this._key(this.apiKey)) {
-            this._fail("noKey");
-            return;
+        const context = this._dataContext();
+        if (context !== this._context) {
+            this._context = context;
+            this._engine.reset();
         }
-        if (force !== this._busy) {
-            this._busy = force;
-            this._render();
-        }
-        const query = this._locationQuery();
-        // O plano gratuito responde com três dias; os pagos, com o que for pedido.
-        const url = this._weatherUrl("forecast.json", `&days=${Content.DAYS + 1}&aqi=yes&alerts=yes&lang=${this._lang()}`);
-        this._getJson(url, cancellable, (problem, data, detail) => {
-            this._busy = false;
-            if (problem || !data.location || !data.current || !data.current.condition) {
-                if (problem !== this._problem) this._log(detail, url);
-                this._fail(problem || "server");
-                return;
-            }
-            this._problem = null;
-            this._failures = 0;
-            this._lastWeather = data;
-            this._lastQuery = query;
-            this._lastOk = Date.now();
-            this._render();
-            this._fetchOpenMeteo(query, data, cancellable, force);
+        this._busy = force;
+        this._render();
+        this._findPlace(() => {
+            this._engine.refresh(this._plan(), { interval: this._interval(), force });
+            this._onData();
         });
     }
 
-    _fail(problem) {
-        this._problem = problem;
-        if (Policy.retriesSoon(problem)) {
-            this._failures++;
-            this._schedule(Policy.retryDelay(this._failures, this._interval()));
+    // A cada resposta: redesenha e, sem mais nada no ar, decide se vale tentar de novo logo.
+    _onData() {
+        if (this._destroyed) return;
+        if (!this._engine.busy()) {
+            this._busy = false;
+            const view = this._view();
+            if (view.failures.some((f) => Policy.retriesSoon(f.problem))) {
+                this._failures++;
+                this._schedule(Policy.retryDelay(this._failures, this._interval()));
+            } else this._failures = 0;
         }
         this._render();
     }
 
-    // Consulta que completa a principal. A última resposta boa do mesmo local continua valendo numa falha, e
-    // só se pergunta de novo depois de `FRESH` minutos. parse() devolve null se a resposta não servir.
-    _fetchExtra(name, query, url, cancellable, force, parse) {
-        const old = this._extra(name, query);
-        if (!force && old.data && !old.failed && Date.now() - old.at < FRESH[name] * 60000) return;
-        this._getJson(url, cancellable, (problem, body, detail) => {
-            const data = problem ? null : parse(body);
-            if (data) this._extras[name] = { query, at: Date.now(), data, failed: false };
-            else {
-                if (!old.failed) this._log(detail, url);
-                this._extras[name] = { query, at: old.at || 0, data: old.data, failed: true };
-            }
-            this._render();
-        });
-    }
-
-    // O tempo de agora já está na tela: o pólen e os dias que faltam chegam depois.
-    _fetchOpenMeteo(query, weather, cancellable, force) {
-        const manual = /^(-?[\d.]+),(-?[\d.]+)$/.exec(query);
-        const [lat, lon] = manual ? manual.slice(1) : [weather.location.lat, weather.location.lon];
-        this._fetchExtra("pollen", query, this._openMeteoUrl("air-quality-api.open-meteo.com", "air-quality",
-            `latitude=${lat}&longitude=${lon}` +
-            "&current=alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen"),
-        cancellable, force, (body) => ({ summary: WeatherMap.summarizePollen(body.current) }));
-        if (Forecast.nextDays(weather, null, Date.now(), Content.DAYS).length === Content.DAYS) return;
-        this._fetchExtra("days", query, this._openMeteoUrl("api.open-meteo.com", "forecast",
-            Forecast.openMeteoQuery(lat, lon, Content.DAYS + 1)), cancellable, force, Forecast.fromOpenMeteo);
-    }
-
-    // Avisos do INMET: só no Brasil, e independentes da chave e do funcionamento da WeatherAPI.com.
-    _fetchAlerts(cancellable, force) {
-        this._findMunicipality(cancellable, (code) => {
-            if (code) this._fetchExtra("alerts", code, Alerts.inmetUrl(code), cancellable, force, Alerts.fromInmet);
-        });
-    }
-
-    // Código do município do local atual: null = não há; undefined = ainda procurando.
-    _municipality() {
-        const manual = this._manualCoordinates();
-        if (!manual) return Alerts.municipality(this.location);
-        return this._nearest && this._nearest.query === manual ? this._nearest.code : undefined;
-    }
-
-    // No seletor o município já vem com o local. Para coordenadas digitadas à mão, vale o do lugar mais
-    // próximo no banco de locais, que só o Python lê.
-    _findMunicipality(cancellable, callback) {
-        const known = this._municipality();
-        if (known !== undefined) {
-            callback(known);
-            return;
-        }
-        const query = this._manualCoordinates();
-        const found = (place) => {
-            this._nearest = { query, code: Alerts.municipality(place) };
-            this._render();
-            callback(this._nearest.code);
+    _providerContext(id) {
+        const place = this._place();
+        const view = this._view();
+        const keys = this._keys()[id];
+        return {
+            lat: place.lat, lon: place.lon, country: place.country, municipality: place.municipality,
+            lang: this._lang(), now: Date.now(), keys,
+            offset: view.offset === undefined ? -new Date().getTimezoneOffset() * 60000 : view.offset,
+            isDay: (t) => Sun.isDay(t, place.lat, place.lon),
+            appleToken: () => this._appleToken(keys),
         };
-        try {
-            const argv = ["/usr/bin/python3", `${this.metadata.path}/locationdb.py`, ...query.split(",")];
-            const process = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_PIPE);
-            process.communicate_utf8_async(null, cancellable, (_process, res) => {
-                if (this._destroyed || cancellable.is_cancelled()) return;
-                try {
-                    found(JSON.parse(process.communicate_utf8_finish(res)[1]));
-                } catch (e) {
-                    this._log(e.message, argv[1]);
-                    found(null);
-                }
-            });
-        } catch (e) {
-            this._log(e.message, "python3");
-            found(null);
-        }
     }
 
-    // O endereço vai sem os parâmetros, que levam a chave da API.
+    // Consulta de um grupo de dados, partilhada entre os applets (um por monitor).
+    _request(id, kinds, maxAge) {
+        const ctx = this._providerContext(id);
+        const key = JSON.stringify([id, kinds, ctx.lat, ctx.lon, ctx.municipality, ctx.lang, ctx.keys]);
+        return Store.get(key, maxAge, () => Date.now(), () => this._adapter(id).fetch(kinds, ctx, this._get(id, ctx.keys)));
+    }
+
+    _problemOf(id, error) {
+        const adapter = this._adapter(id);
+        const problem = error.problem || (error.status === 0 ? "network"
+            : (adapter.problem && error.status && adapter.problem(error.status, error.body)) || Policy.classify(error.status));
+        if (this._logged.get(id) !== problem) {
+            this._logged.set(id, problem);
+            this._log(error.message, error.url || id);
+        }
+        return problem;
+    }
+
+    // Token da Apple (assinatura com a chave privada do usuário, feita em Python).
+    _appleToken(keys) {
+        const of = JSON.stringify(keys);
+        if (this._apple && this._apple.of === of && Date.now() - this._apple.at < TOKEN_MINUTES * 60000)
+            return Promise.resolve(this._apple.token);
+        return new Promise((resolve, reject) => {
+            this._python(["providers/apple_jwt.py", keys.teamId, keys.serviceId, keys.keyId, keys.privateKey], (ok, out, error) => {
+                if (ok && out.trim()) {
+                    this._apple = { of, token: out.trim(), at: Date.now() };
+                    resolve(this._apple.token);
+                } else reject(Object.assign(new Error(error || "assinatura falhou"), { problem: "badKey" }));
+            });
+        });
+    }
+
+    // A função get() dos adaptadores: resolve com o JSON; em erro, rejeita com status (0 = rede) e body.
+    // Nas fontes com "httpCache", respeita o Expires e o intervalo mínimo (ver httpcache.js).
+    _get(id, keys) {
+        const card = this._cards[id];
+        // Nada de chave no log: nem os parâmetros, nem a chave que vai no caminho do endereço.
+        const hide = (url) => Object.values(keys).filter(Boolean).reduce((u, k) => u.split(encodeURIComponent(k)).join("…"), Policy.redact(url));
+        return (url, options = {}) => new Promise((resolve, reject) => {
+            const cacheKey = card.httpCache && !options.method ? HttpCache.key(url, options.headers) : null;
+            const entry = cacheKey ? HttpCache.lookup(cacheKey) : null;
+            if (HttpCache.isFresh(entry, Date.now())) {
+                resolve(HttpCache.copy(entry.body));
+                return;
+            }
+            const floor = cacheKey ? HttpCache.minMinutes(card, this._place().country) : 0;
+            const fail = (status, message, body) => reject(Object.assign(new Error(message), { status, body, url: hide(url) }));
+            const finish = (status, text, error, header) => {
+                if (error) {
+                    fail(0, error.message);
+                    return;
+                }
+                if (status === 304 && entry) {
+                    resolve(HttpCache.save(cacheKey, { expires: header("Expires") }, Date.now(), floor));
+                    return;
+                }
+                let body = null;
+                try {
+                    body = JSON.parse(text);
+                } catch (e) {
+                    body = null;
+                }
+                if (status < 200 || status >= 300) fail(status, `HTTP ${status}`, body);
+                else if (body === null) reject(Object.assign(new Error("a resposta não é JSON"), { url: hide(url) }));
+                else if (!cacheKey) resolve(body);
+                else {
+                    resolve(HttpCache.save(cacheKey, { body, expires: header("Expires"), lastModified: header("Last-Modified") },
+                        Date.now(), floor));
+                }
+            };
+            const msg = Soup.Message.new(options.method || "GET", url);
+            if (!msg) {
+                fail(0, "endereço inválido");
+                return;
+            }
+            const headers = entry ? HttpCache.conditional(options.headers, entry) : options.headers || {};
+            for (const [name, value] of Object.entries(headers)) msg.request_headers.append(name, value);
+            const type = headers["Content-Type"] || "application/json";
+            if (typeof this._httpSession.send_and_read_async === "function") {
+                // libsoup 3
+                if (options.body) msg.set_request_body_from_bytes(type, new GLib.Bytes(ByteArray.fromString(options.body)));
+                this._httpSession.send_and_read_async(msg, GLib.PRIORITY_DEFAULT, null, (session, res) => {
+                    let text = "";
+                    let error = null;
+                    try {
+                        text = ByteArray.toString(session.send_and_read_finish(res).get_data() || new Uint8Array());
+                    } catch (e) {
+                        error = e;
+                    }
+                    finish(error ? 0 : msg.get_status(), text, error, (name) => msg.response_headers.get_one(name));
+                });
+            } else {
+                // libsoup 2.4: códigos abaixo de 100 são falhas de transporte
+                if (options.body) msg.set_request(type, Soup.MemoryUse.COPY, options.body);
+                this._httpSession.queue_message(msg, (_session, message) => {
+                    const status = message.status_code;
+                    finish(status, message.response_body.data, status < 100 ? new Error(message.reason_phrase) : null,
+                        (name) => message.response_headers.get_one(name));
+                });
+            }
+        });
+    }
+
+    // O endereço vai sem os parâmetros, que podem levar a chave da API.
     _log(detail, url) {
         global.logWarning(`[win11-weather] ${detail || "resposta inesperada"} (${Policy.redact(url)})`);
     }
 
-    // callback(problema, dados, detalhe): problema é null ou um motivo de fetchPolicy.js, e detalhe é o texto
-    // para o log. Nada é chamado depois de cancelado (nova consulta ou applet removido).
-    _getJson(url, cancellable, callback) {
-        const finish = (status, text, error) => {
-            if (this._destroyed || (cancellable && cancellable.is_cancelled())) return;
-            let body = null;
-            try {
-                body = JSON.parse(text);
-            } catch (e) {
-                body = null;
-            }
-            if (!error && status === 200 && body) {
-                callback(null, body);
-                return;
-            }
-            callback(error ? "network" : Policy.classify(status, body), null, error ? error.message : `HTTP ${status}`);
-        };
+    // ------------------------------------------------------------ botão "Testar" da página de configurações
 
-        const msg = Soup.Message.new("GET", url);
-        if (typeof this._httpSession.send_and_read_async === "function") {
-            // libsoup 3
-            this._httpSession.send_and_read_async(msg, GLib.PRIORITY_DEFAULT, cancellable, (session, res) => {
-                let text = "";
-                let error = null;
-                try {
-                    text = ByteArray.toString(session.send_and_read_finish(res).get_data() || new Uint8Array());
-                } catch (e) {
-                    error = e;
-                }
-                finish(error ? 0 : msg.get_status(), text, error);
-            });
-        } else {
-            // libsoup 2.4: códigos abaixo de 100 são falhas de transporte
-            this._httpSession.queue_message(msg, (_session, message) => {
-                const status = message.status_code;
-                finish(status, message.response_body.data, status < 100 ? new Error(message.reason_phrase) : null);
-            });
-        }
-    }
-
-    // ------------------------------------------------------------ botões da página de configurações
-
-    _openWeatherApiSite() {
-        Gio.app_info_launch_default_for_uri("https://www.weatherapi.com/signup.aspx", global.create_app_launch_context());
-    }
-
-    _testKeys() {
-        const report = (lines) => Main.notify(this.metadata.name, lines.join("\n"));
-        if (!this._key(this.apiKey)) {
-            report([`WeatherAPI.com: ${this._tr("testMissing")}`]);
+    // Consulta de verdade, sem nada guardado, cada grupo de dados da fonte pedida; o resultado vai para
+    // "test-result", que a página observa.
+    _testProvider() {
+        const request = this.testRequest || {};
+        const card = this._cards[request.id];
+        if (this._destroyed || !card || request.nonce === this._tested) return;
+        this._tested = request.nonce;
+        const lines = [];
+        const report = () => this.settings.setValue("test-result", { id: card.id, nonce: request.nonce, lines });
+        const place = this._place();
+        const keys = this._keys()[card.id];
+        const problem = !Sources.hasKeys(card, this._keys()) ? "noKey"
+            : card.countries && !card.countries.includes(place.country) ? "badLocation"
+                : card.id === "inmet" && !place.municipality ? "noPlace" : null;
+        const reason = (p) => this._tr("problem" + p[0].toUpperCase() + p.slice(1), card.name);
+        if (problem) {
+            lines.push({ kinds: card.provides, ok: false, text: reason(problem) });
+            report();
             return;
         }
-        const verdict = (problem, data, detail) => {
-            if (problem) return this._tr("testFailed", detail);
-            return data.current ? "OK" : this._tr("testInvalid");
+        let left = card.groups.length;
+        const done = (kinds, ok, text) => {
+            lines.push({ kinds, ok, text });
+            if (--left === 0 && !this._destroyed) report();
         };
-        this._getJson(this._weatherUrl("current.json", ""), null, (...weather) => {
-            const url = this._openMeteoUrl("air-quality-api.open-meteo.com", "air-quality",
-                "latitude=0&longitude=0&current=grass_pollen");
-            this._getJson(url, null, (...pollen) => {
-                report([`WeatherAPI.com: ${verdict(...weather)}`, `Open-Meteo: ${verdict(...pollen)}`]);
-            });
-        });
+        for (const kinds of card.groups) {
+            const ctx = this._providerContext(card.id);
+            let answer;
+            try {
+                answer = this._adapter(card.id).fetch(kinds, ctx, this._get(card.id, keys));
+            } catch (e) {
+                answer = Promise.reject(e);
+            }
+            answer.then(() => done(kinds, true, "OK"), (error) => done(kinds, false, reason(this._problemOf(card.id, error))));
+        }
     }
 
     // ------------------------------------------------------------ janela de configurações
@@ -736,7 +900,7 @@ class Win11WeatherApplet extends Applet.Applet {
     on_applet_removed_from_panel() {
         this._destroyed = true;
         for (const timer of ["_updateId", "_settleId", "_reopenId", "_turnId"]) this._clearTimer(timer);
-        if (this._cancellable) this._cancellable.cancel();
+        this._engine.reset();           // as respostas no ar não chegam mais a ninguém
         this._network.disconnect(this._networkId);
         this._theme.disconnect(this._themeId);
         this._desktop.disconnect(this._clockId);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Grekto-dev
-// Mapeamento de códigos da WeatherAPI.com e de avisos para os ícones SVG originais do applet (icons/).
+// Mapeamento dos códigos de tempo (os da WeatherAPI.com) e dos avisos para os ícones SVG originais do applet (icons/).
 
 function getConditionIcon(code, isDay) {
     const day = Boolean(isDay);
@@ -61,15 +61,6 @@ function getConditionIcon(code, isDay) {
     return `conditions/${name}.svg`;
 }
 
-// Cor do alerta pela severidade CAP, na escala do MeteoAlarm (e do INMET):
-// Moderate = amarelo, Severe = laranja, Extreme = vermelho.
-function getAlertLevel(severity) {
-    const sev = String(severity || "").toLowerCase();
-    if (sev.includes("extreme")) return "red";
-    if (sev.includes("severe")) return "orange";
-    return "yellow";
-}
-
 // level: "red" | "orange" | "yellow". Os nomes cobrem os avisos da WeatherAPI.com e os tipos do INMET.
 function getAlertIcon(eventName, level) {
     const ev = String(eventName || "").toLowerCase();
@@ -95,16 +86,4 @@ function getAlertIcon(eventName, level) {
     return `alerts/${glyph}-${level}.svg`;
 }
 
-const POLLEN_KEYS = ["alder_pollen", "birch_pollen", "grass_pollen", "mugwort_pollen", "olive_pollen", "ragweed_pollen"];
-
-// Maior concentração entre os tipos medidos: {level, max}. A Open-Meteo só cobre a Europa; fora
-// dela todos os valores vêm nulos, e o resultado é null (sem dado, o que é diferente de "baixo").
-function summarizePollen(current) {
-    const values = POLLEN_KEYS.map((k) => (current ? current[k] : null)).filter((v) => typeof v === "number");
-    if (!values.length) return null;
-    const max = Math.max(...values);
-    const level = max >= 100 ? "veryHigh" : max >= 50 ? "high" : max >= 10 ? "moderate" : "low";
-    return { level, max: Math.round(max) };
-}
-
-module.exports = { getConditionIcon, getAlertIcon, getAlertLevel, summarizePollen };
+module.exports = { getConditionIcon, getAlertIcon };

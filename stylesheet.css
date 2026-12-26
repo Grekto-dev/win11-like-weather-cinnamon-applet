@@ -129,7 +129,17 @@
 }
 
 .wx-sources {
+    spacing: 2px;
+}
+
+.wx-sources-row {
     spacing: 4px;
+}
+
+.wx-link.wx-logo-plate, .wx-link.wx-logo-plate:hover {
+    background-color: #ffffff;
+    border-radius: 4px;
+    padding: 2px 4px;
 }
 
 /* ---- popup: textos ---- */

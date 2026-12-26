@@ -1,35 +1,31 @@
 {
-    "header-keys": {
-        "type": "header",
-        "description": "API keys"
-    },
-    "api-key": {
-        "type": "entry",
-        "default": "",
-        "description": "WeatherAPI.com key",
-        "tooltip": "Required. Conditions, forecast, air quality and alerts come from WeatherAPI.com (a free plan is available)."
-    },
-    "get-key": {
-        "type": "button",
-        "description": "Get a free WeatherAPI.com key",
-        "callback": "_openWeatherApiSite"
-    },
-    "openmeteo-key": {
-        "type": "entry",
-        "default": "",
-        "description": "Open-Meteo API key (optional)",
-        "tooltip": "Pollen and part of the 7-day forecast come from Open-Meteo. The free API needs no key; fill this in only if you have a commercial plan."
-    },
-    "test-keys": {
-        "type": "button",
-        "description": "Test the API keys",
-        "callback": "_testKeys"
+    "layout": {
+        "type": "layout",
+        "pages": ["page-general", "page-apis"],
+        "page-general": {"type": "page", "title": "General", "sections": ["section-location", "section-display", "section-about"]},
+        "page-apis": {"type": "page", "title": "APIs", "sections": ["section-sources"]},
+        "section-location": {"type": "section", "title": "Location", "keys": ["location-picker", "custom-latlon"]},
+        "section-display": {"type": "section", "title": "Preferences", "keys": ["language", "unit", "update-interval", "panel-alerts"]},
+        "section-about": {"type": "section", "title": "About", "keys": ["about"]},
+        "section-sources": {"type": "section", "title": "Data sources", "keys": ["api-page"]}
     },
 
-    "header-location": {
-        "type": "header",
-        "description": "Location"
+    "api-page": {
+        "type": "custom",
+        "file": "api-page.py",
+        "widget": "ApiPage",
+        "description": "Data sources"
     },
+    "sources": {
+        "type": "generic",
+        "default": {"now": "weatherapi", "hours": "weatherapi", "days": "weatherapi", "air": "weatherapi", "pollen": "openmeteo", "alerts": "auto"}
+    },
+    "api-key": {"type": "generic", "default": ""},
+    "openmeteo-key": {"type": "generic", "default": ""},
+    "api-keys": {"type": "generic", "default": {}},
+    "test-request": {"type": "generic", "default": {}},
+    "test-result": {"type": "generic", "default": {}},
+
     "location-picker": {
         "type": "custom",
         "file": "location-picker.py",
@@ -55,10 +51,6 @@
         "tooltip": "Optional. Overrides the location above. Example: -16.6786,-49.2539"
     },
 
-    "header-display": {
-        "type": "header",
-        "description": "Preferences"
-    },
     "language": {
         "type": "combobox",
         "default": "en",
@@ -93,12 +85,8 @@
         "tooltip": "While a warning is in force, the panel button shows it for three minutes every half hour. The popup always lists every warning."
     },
 
-    "header-about": {
-        "type": "header",
-        "description": "About"
-    },
     "about": {
         "type": "label",
-        "description": "Weather data: WeatherAPI.com. Days beyond its forecast: Open-Meteo. Pollen: Open-Meteo, from CAMS ENSEMBLE data. Warnings in Brazil: INMET. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
+        "description": "Weather data: the sources chosen on the APIs tab, credited in the popup. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
     }
 }

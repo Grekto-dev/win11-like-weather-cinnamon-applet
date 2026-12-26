@@ -1,0 +1,15 @@
+{
+  "id": "pirateweather",
+  "name": "Pirate Weather",
+  "provides": ["now", "hours", "days", "air", "alerts"],
+  "groups": [["now", "hours", "days", "air", "alerts"]],
+  "keys": [{"id": "key", "label": {"pt": "Chave da API", "en": "API key"}}],
+  "signup": "https://pirate-weather.apiable.io/",
+  "site": "https://pirateweather.net/",
+  "credit": "Pirate Weather",
+  "terms": "https://pirate-weather.apiable.io/terms",
+  "notes": {
+    "pt": "Grátis: 10 mil consultas por mês (uma por atualização), uso comercial permitido; uma chave nova pode levar 20 minutos para valer. Avisos: NWS nos EUA e o catálogo da OMM no resto, com falhas (o INMET pode não aparecer).",
+    "en": "Free: 10,000 calls a month (one per update), commercial use allowed; a new key can take 20 minutes to work. Alerts: NWS in the US and the WMO catalogue elsewhere, with gaps (Brazil's INMET may be missing)."
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "id": "accuweather",
+  "name": "AccuWeather",
+  "provides": [
+    "now",
+    "hours",
+    "days",
+    "air",
+    "pollen",
+    "alerts"
+  ],
+  "groups": [
+    [
+      "now"
+    ],
+    [
+      "hours"
+    ],
+    [
+      "days",
+      "air",
+      "pollen"
+    ],
+    [
+      "alerts"
+    ]
+  ],
+  "keys": [
+    {
+      "id": "key",
+      "label": {
+        "pt": "Chave da API",
+        "en": "API key"
+      }
+    },
+    {
+      "id": "logo",
+      "label": {
+        "pt": "Logotipo oficial (fundo claro)",
+        "en": "Official logo (light background)"
+      },
+      "type": "file"
+    },
+    {
+      "id": "logoDark",
+      "label": {
+        "pt": "Logotipo oficial (fundo escuro)",
+        "en": "Official logo (dark background)"
+      },
+      "type": "file",
+      "optional": true
+    }
+  ],
+  "signup": "https://developer.accuweather.com/pricing",
+  "site": "https://www.accuweather.com/",
+  "credit": "AccuWeather",
+  "terms": "https://developer.accuweather.com/documentation/terms-of-use",
+  "notes": {
+    "pt": "Os termos proíbem misturar os dados dela com outros: ela responde por tudo, sem INMET nem reserva. Exigem também o logotipo: baixe o oficial e escolha o arquivo abaixo. Teste grátis de 14 dias; depois, Starter de US$ 2/mês (15 mil consultas, excedente cobrado, uso não comercial), sem avisos.",
+    "en": "Its terms forbid mixing its data with others: it serves everything, with no INMET or reserve. They also require the logo: download the official one and pick the file below. 14-day free trial, then Starter at US$2/month (15,000 calls, overage is billed, non-commercial use) without alerts."
+  },
+  "exclusive": true,
+  "paidAlerts": true,
+  "httpCache": true,
+  "minMinutes": 15,
+  "logo": {
+    "width": 120,
+    "height": 20,
+    "field": "logo",
+    "darkField": "logoDark"
+  },
+  "help": [
+    {
+      "label": {
+        "pt": "Baixar logotipo",
+        "en": "Download logo"
+      },
+      "url": "https://developer.accuweather.com/documentation/brand-guidelines"
+    }
+  ],
+  "legal": {
+    "pt": "AccuWeather e o logotipo são marcas da AccuWeather, Inc.",
+    "en": "AccuWeather and its logo are trademarks of AccuWeather, Inc."
+  }
+}

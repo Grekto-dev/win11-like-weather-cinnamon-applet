@@ -10,27 +10,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-msgid "API keys"
-msgstr "Chaves de API"
-
-msgid "WeatherAPI.com key"
-msgstr "Chave da WeatherAPI.com"
-
-msgid "Required. Conditions, forecast, air quality and alerts come from WeatherAPI.com (a free plan is available)."
-msgstr "Obrigatória. Condições, previsão, qualidade do ar e alertas vêm da WeatherAPI.com (há um plano gratuito)."
-
-msgid "Get a free WeatherAPI.com key"
-msgstr "Obter uma chave gratuita da WeatherAPI.com"
-
-msgid "Open-Meteo API key (optional)"
-msgstr "Chave da API Open-Meteo (opcional)"
-
-msgid "Pollen and part of the 7-day forecast come from Open-Meteo. The free API needs no key; fill this in only if you have a commercial plan."
-msgstr "O pólen e parte da previsão de 7 dias vêm da Open-Meteo. A API gratuita não exige chave; preencha só se tiver um plano comercial."
-
-msgid "Test the API keys"
-msgstr "Testar as chaves de API"
-
 msgid "Location"
 msgstr "Local"
 
@@ -69,9 +48,6 @@ msgstr "Enquanto um aviso está em vigor, o botão da barra o mostra por três m
 
 msgid "About"
 msgstr "Sobre"
-
-msgid "Weather data: WeatherAPI.com. Days beyond its forecast: Open-Meteo. Pollen: Open-Meteo, from CAMS ENSEMBLE data. Warnings in Brazil: INMET. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
-msgstr "Dados do tempo: WeatherAPI.com. Dias além da previsão dela: Open-Meteo. Pólen: Open-Meteo, com dados do CAMS ENSEMBLE. Avisos no Brasil: INMET. Nomes de lugares e coordenadas: GeoNames (geonames.org, CC BY 4.0)."
 
 msgid "<b>Location database not found.</b>\nRun: python3 tools/locdb/build_db.py"
 msgstr "<b>Banco de locais não encontrado.</b>\nExecute: python3 tools/locdb/build_db.py"
@@ -112,3 +88,66 @@ msgstr "Nenhum resultado."
 
 msgid "No location selected."
 msgstr "Nenhum local selecionado."
+
+msgid "General"
+msgstr "Geral"
+
+msgid "Data sources"
+msgstr "Fontes dos dados"
+
+msgid "Current weather"
+msgstr "Tempo agora"
+
+msgid "Next hours"
+msgstr "Próximas horas"
+
+msgid "Next days"
+msgstr "Próximos dias"
+
+msgid "Air quality"
+msgstr "Qualidade do ar"
+
+msgid "Pollen"
+msgstr "Pólen"
+
+msgid "Warnings"
+msgstr "Avisos"
+
+msgid "Source of each item"
+msgstr "Fonte de cada dado"
+
+msgid "Automatic"
+msgstr "Automático"
+
+msgid "Off"
+msgstr "Desligado"
+
+msgid "Keys and accounts"
+msgstr "Chaves e contas"
+
+msgid "Get a key"
+msgstr "Obter chave"
+
+msgid "Terms of use"
+msgstr "Termos de uso"
+
+msgid "Test"
+msgstr "Testar"
+
+msgid "Show or hide"
+msgstr "Mostrar ou ocultar"
+
+msgid "Testing…"
+msgstr "Testando…"
+
+msgid "No answer. Is the applet on the panel?"
+msgstr "Sem resposta. O applet está na barra?"
+
+msgid "Weather data: the sources chosen on the APIs tab, credited in the popup. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
+msgstr "Dados do tempo: as fontes escolhidas na aba APIs, creditadas no popup. Nomes de lugares e coordenadas: GeoNames (geonames.org, CC BY 4.0)."
+
+msgid "APIs"
+msgstr "APIs"
+
+msgid "Automatic warnings: INMET in Brazil; elsewhere, the source of the current weather when its free plan has them. If a chosen source fails, Open-Meteo takes its place and the popup says so (warnings have no reserve). Sources whose terms forbid mixing data, such as AccuWeather, serve everything."
+msgstr "Avisos no automático: INMET no Brasil; fora dele, a fonte do tempo agora, quando o plano grátis dela os tem. Se uma fonte escolhida falhar, a Open-Meteo assume e o popup avisa (os avisos não têm reserva). Fontes cujos termos proíbem misturar dados, como a AccuWeather, respondem por tudo."

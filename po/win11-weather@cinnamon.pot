@@ -9,28 +9,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-
-msgid "API keys"
-msgstr ""
-
-msgid "WeatherAPI.com key"
-msgstr ""
-
-msgid "Required. Conditions, forecast, air quality and alerts come from WeatherAPI.com (a free plan is available)."
-msgstr ""
-
-msgid "Get a free WeatherAPI.com key"
-msgstr ""
-
-msgid "Open-Meteo API key (optional)"
-msgstr ""
-
-msgid "Pollen and part of the 7-day forecast come from Open-Meteo. The free API needs no key; fill this in only if you have a commercial plan."
-msgstr ""
-
-msgid "Test the API keys"
-msgstr ""
-
 msgid "Location"
 msgstr ""
 
@@ -68,9 +46,6 @@ msgid "While a warning is in force, the panel button shows it for three minutes 
 msgstr ""
 
 msgid "About"
-msgstr ""
-
-msgid "Weather data: WeatherAPI.com. Days beyond its forecast: Open-Meteo. Pollen: Open-Meteo, from CAMS ENSEMBLE data. Warnings in Brazil: INMET. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
 msgstr ""
 
 msgid "<b>Location database not found.</b>\nRun: python3 tools/locdb/build_db.py"
@@ -111,4 +86,67 @@ msgid "No results."
 msgstr ""
 
 msgid "No location selected."
+msgstr ""
+
+msgid "General"
+msgstr ""
+
+msgid "Data sources"
+msgstr ""
+
+msgid "Current weather"
+msgstr ""
+
+msgid "Next hours"
+msgstr ""
+
+msgid "Next days"
+msgstr ""
+
+msgid "Air quality"
+msgstr ""
+
+msgid "Pollen"
+msgstr ""
+
+msgid "Warnings"
+msgstr ""
+
+msgid "Source of each item"
+msgstr ""
+
+msgid "Automatic"
+msgstr ""
+
+msgid "Off"
+msgstr ""
+
+msgid "Keys and accounts"
+msgstr ""
+
+msgid "Get a key"
+msgstr ""
+
+msgid "Terms of use"
+msgstr ""
+
+msgid "Test"
+msgstr ""
+
+msgid "Show or hide"
+msgstr ""
+
+msgid "Testing…"
+msgstr ""
+
+msgid "No answer. Is the applet on the panel?"
+msgstr ""
+
+msgid "Weather data: the sources chosen on the APIs tab, credited in the popup. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
+msgstr ""
+
+msgid "APIs"
+msgstr ""
+
+msgid "Automatic warnings: INMET in Brazil; elsewhere, the source of the current weather when its free plan has them. If a chosen source fails, Open-Meteo takes its place and the popup says so (warnings have no reserve). Sources whose terms forbid mixing data, such as AccuWeather, serve everything."
 msgstr ""

@@ -1,0 +1,45 @@
+{
+  "id": "tomorrow",
+  "name": "Tomorrow.io",
+  "provides": [
+    "now",
+    "hours",
+    "days",
+    "air",
+    "pollen",
+    "alerts"
+  ],
+  "groups": [
+    [
+      "now",
+      "hours",
+      "days"
+    ],
+    [
+      "air",
+      "pollen"
+    ],
+    [
+      "alerts"
+    ]
+  ],
+  "keys": [
+    {
+      "id": "key",
+      "label": {
+        "pt": "Chave da API",
+        "en": "API key"
+      }
+    }
+  ],
+  "signup": "https://app.tomorrow.io/signup",
+  "site": "https://www.tomorrow.io/",
+  "credit": "Powered by Tomorrow.io",
+  "terms": "https://www.tomorrow.io/legal/terms-of-service",
+  "notes": {
+    "pt": "Plano grátis: 500 consultas por dia, 25 por hora e 3 por segundo, previsão de 5 dias, sem uso comercial. Qualidade do ar e pólen são pagos; os avisos podem não estar no plano grátis.",
+    "en": "Free plan: 500 calls a day, 25 an hour and 3 a second, 5-day forecast, no commercial use. Air quality and pollen are paid; alerts may not be included in the free plan."
+  },
+  "paidAlerts": true,
+  "minMinutes": 10
+}

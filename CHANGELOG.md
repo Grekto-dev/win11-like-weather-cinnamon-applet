@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.3.0
+
+### Added
+
+- **APIs tab** in the settings: choose the source of each item (current weather, next hours, next days, air quality,
+  pollen, warnings), enter the keys, open each provider's sign-up and terms pages, and test a source.
+- New sources besides WeatherAPI.com, Open-Meteo and INMET: MET Norway, OpenWeather, Visual Crossing, Pirate Weather,
+  Tomorrow.io, Meteosource, AccuWeather and Apple WeatherKit.
+- When a chosen source fails, Open-Meteo takes its place and the popup says which source failed and why.
+- Credits, links, logos and trademark notices in the popup, as each provider's terms require. Official logos are
+  downloaded from the provider when its source is in use; AccuWeather blocks that, so you pick the file yourself.
+- Rules from the providers' terms: AccuWeather data is never mixed with other weather data; MET Norway is asked every
+  3 hours (30 minutes in the Nordics), honouring `Expires` and `If-Modified-Since`; minimum intervals where needed.
+
+### Changed
+
+- The *API keys* section became the APIs tab; keys already entered are kept.
+- Both panels (one applet per monitor) share the answers, so a second monitor costs no extra requests.
+- After a plan, quota or key error a source is left alone for a while, unless you press update.
+- Wind speed and visibility in miles are now computed from the metric values.
+
+### Not included
+
+- **Google Maps Platform Weather API**: its terms (section 22.2) forbid using it in an app whose primary purpose is
+  to show weather.
+
 ## 1.2.0
 
 ### Added

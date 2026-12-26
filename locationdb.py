@@ -192,5 +192,6 @@ class LocationDB:
         return self._place(r) if r and abs(r["lon"] - lon) * math.sqrt(k) <= 3 else None
 
 
-if __name__ == "__main__":      # locationdb.py LAT LON -> lugar mais próximo, em JSON (usado por applet.js)
-    print(json.dumps(LocationDB().nearest(float(sys.argv[1]), float(sys.argv[2]))))
+if __name__ == "__main__":      # locationdb.py LAT LON [IDIOMA] -> lugar mais próximo, em JSON (usado por applet.js)
+    db = LocationDB(lang=sys.argv[3]) if len(sys.argv) > 3 else LocationDB()
+    print(json.dumps(db.nearest(float(sys.argv[1]), float(sys.argv[2]))))

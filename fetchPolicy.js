@@ -22,23 +22,18 @@ function isUsable(ageMinutes, intervalMinutes) {
     return ageMinutes <= maxAgeMinutes(intervalMinutes);
 }
 
-// Traduz a resposta de erro da WeatherAPI.com (status HTTP + corpo {"error":{"code":…}}) no motivo.
-// Códigos em https://www.weatherapi.com/docs/error-codes/
-const KEY_CODES = [1002, 2006, 2008, 2009, 2010];       // ausente, inválida, desativada, sem acesso, bloqueada
-const QUOTA_CODES = [2007, 2011];                       // cota mensal do plano, limite mensal da chave
-
-function classify(status, body) {
-    const code = body && body.error ? Number(body.error.code) : 0;
-    if (QUOTA_CODES.includes(code)) return "quota";
-    if (code === 1006) return "badLocation";
-    if (KEY_CODES.includes(code) || status === 401) return "badKey";
+// Motivo de um erro HTTP quando o adaptador da fonte não diz outro (ver providers/CONTRACT.md).
+function classify(status) {
+    if (status === 401) return "badKey";
+    if (status === 402 || status === 403) return "plan";
+    if (status === 429) return "quota";
     return "server";
 }
 
 // Problemas de configuração aparecem na hora, mesmo havendo dado anterior: quem acabou de digitar
 // a chave ou o local precisa saber que não funcionou.
 function needsUser(problem) {
-    return ["noKey", "badKey", "badLocation"].includes(problem);
+    return ["noKey", "badKey", "badLocation", "plan"].includes(problem);
 }
 
 function retriesSoon(problem) {

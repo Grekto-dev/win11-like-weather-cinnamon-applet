@@ -1,0 +1,74 @@
+{
+  "id": "apple",
+  "name": "Apple WeatherKit",
+  "provides": [
+    "now",
+    "hours",
+    "days",
+    "alerts"
+  ],
+  "groups": [
+    [
+      "now",
+      "hours",
+      "days"
+    ],
+    [
+      "alerts"
+    ]
+  ],
+  "keys": [
+    {
+      "id": "teamId",
+      "label": {
+        "pt": "Team ID (10 caracteres)",
+        "en": "Team ID (10 characters)"
+      },
+      "type": "text"
+    },
+    {
+      "id": "serviceId",
+      "label": {
+        "pt": "Service ID (ex.: com.exemplo.clima)",
+        "en": "Service ID (e.g. com.example.weather)"
+      },
+      "type": "text"
+    },
+    {
+      "id": "keyId",
+      "label": {
+        "pt": "Key ID (10 caracteres)",
+        "en": "Key ID (10 characters)"
+      },
+      "type": "text"
+    },
+    {
+      "id": "privateKey",
+      "label": {
+        "pt": "Chave privada (arquivo AuthKey_*.p8)",
+        "en": "Private key (AuthKey_*.p8 file)"
+      },
+      "type": "file"
+    }
+  ],
+  "signup": "https://developer.apple.com/account/resources/authkeys/list",
+  "site": "https://weatherkit.apple.com/legal-attribution.html",
+  "credit": "Apple Weather",
+  "terms": "https://developer.apple.com/support/terms/apple-developer-program-license-agreement/",
+  "notes": {
+    "pt": "Exige o Apple Developer Program (US$ 99 por ano), que inclui 500 mil consultas por mês. Sem qualidade do ar nem pólen; não serve para emergências.",
+    "en": "Requires the Apple Developer Program (US$99 a year), which includes 500,000 calls a month. No air quality or pollen; not for emergency use."
+  },
+  "logo": {
+    "width": 53,
+    "height": 14,
+    "light": {
+      "pt": "https://weatherkit.apple.com/assets/branding/pt-BR/Apple_Weather_blk_pt-BR_2X_090122.png",
+      "en": "https://weatherkit.apple.com/assets/branding/en/Apple_Weather_blk_en_2X_090122.png"
+    },
+    "dark": {
+      "pt": "https://weatherkit.apple.com/assets/branding/pt-BR/Apple_Weather_wht_pt-BR_2X_090122.png",
+      "en": "https://weatherkit.apple.com/assets/branding/en/Apple_Weather_wht_en_2X_090122.png"
+    }
+  }
+}

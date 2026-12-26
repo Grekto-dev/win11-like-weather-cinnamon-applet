@@ -7,7 +7,8 @@ Internal identifier: `win11-weather@cinnamon` · License: **GPL-3.0-or-later** (
 ## Features
 
 - Popup in the design of the Windows 11 weather card, measured on the original ([docs/REFERENCE.md](docs/REFERENCE.md)): current weather, the next 7 hours, the next 7 days, UV, wind, humidity, visibility, sunrise and sunset, AQI and pollen. It slides out from behind the panel and follows the light or dark theme.
-- **Official warnings in Brazil, straight from INMET**, for the municipality you chose: danger level, period, description and a link to the original. Elsewhere, the alerts of WeatherAPI.com. If INMET does not answer, the popup says so instead of looking as if there were no warnings.
+- **You choose where each item comes from** on the *APIs* tab: current weather, next hours, next days, air quality, pollen and warnings. If a source fails, Open-Meteo takes its place and the popup says so.
+- **Official warnings in Brazil, straight from INMET**, for the municipality you chose: danger level, period, description and a link to the original. If the warnings source does not answer, the popup says so instead of looking as if there were no warnings.
 - While a warning is in force, the panel button also shows it, in turns with the temperature (can be switched off).
 - Works on bottom, top and side panels, from 24 px (28 px on the sides) up, in dark and light themes.
 - Rides out brief network failures: it keeps the last data on screen, retries after 10 seconds and refreshes as soon as the network is back. "No connection" shows up only when there is nothing recent to show.
@@ -18,12 +19,28 @@ Internal identifier: `win11-weather@cinnamon` · License: **GPL-3.0-or-later** (
 
 ## Data sources
 
-- [WeatherAPI.com](https://www.weatherapi.com/): current weather, next hours, the first days of the forecast, AQI and, outside Brazil, alerts. It needs a free API key, which you enter in the applet settings. Alert coverage depends on the country and on your plan.
-- [Open-Meteo](https://open-meteo.com/) (CC BY 4.0): the days beyond the forecast of WeatherAPI.com, whose free plan stops at three, and pollen, from CAMS ENSEMBLE data. Pollen covers Europe only; elsewhere the popup says so. No key is needed; an optional field accepts a key from the commercial plan.
-- [INMET](https://portal.inmet.gov.br/), Brazil's National Institute of Meteorology: weather warnings, asked by municipality (IBGE code) every 10 minutes at most. No key is needed. For coordinates typed by hand, the applet uses the municipality of the nearest place in its database.
+| Source | Gives | What it needs |
+|---|---|---|
+| [WeatherAPI.com](https://www.weatherapi.com/) (default) | now, hours, days, air, warnings, pollen | free key (3-day forecast; pollen needs a paid plan) |
+| [Open-Meteo](https://open-meteo.com/) (default for pollen, and the reserve) | now, hours, days, air, pollen (Europe) | no key; free for non-commercial use, CC BY 4.0 |
+| [MET Norway](https://api.met.no/) | now, hours, days | no key; CC BY 4.0; choosing it accepts its terms |
+| [OpenWeather](https://openweathermap.org/) | now, hours, days, air; warnings | free key; warnings need the One Call subscription (card) |
+| [Visual Crossing](https://www.visualcrossing.com/) | now, hours, days, air, warnings | free key; the free limit covers the whole application |
+| [Pirate Weather](https://pirateweather.net/) | now, hours, days, air, warnings | free key, 10,000 calls a month |
+| [Tomorrow.io](https://www.tomorrow.io/) | now, hours, days; air, pollen, warnings on paid plans | free key, non-commercial |
+| [Meteosource](https://www.meteosource.com/) | now, hours, days; air and warnings on paid plans | free key, non-commercial |
+| [AccuWeather](https://developer.accuweather.com/) | everything, from one source only | paid after a trial; official logo file |
+| [Apple WeatherKit](https://developer.apple.com/weatherkit/) | now, hours, days, warnings | Apple Developer Program |
+| [INMET](https://portal.inmet.gov.br/) | warnings in Brazil | no key |
+
+- *Automatic* warnings use INMET in Brazil (asked by municipality, IBGE code) and, elsewhere, the source of the current weather when its free plan has warnings, or WeatherAPI.com.
+- Forecasts shorter than seven days are completed by Open-Meteo.
+- AccuWeather's terms forbid mixing its data with other weather information: when chosen, it serves every item, with no reserve.
+- MET Norway, AccuWeather, Visual Crossing, Pirate Weather, Tomorrow.io, Meteosource, OpenWeather and Apple have been tested only against answers written from their documentation, not with real keys.
+- Google's Weather API is not offered: its terms forbid using it in a weather app.
 - [GeoNames](https://www.geonames.org/) (CC BY 4.0): place names and coordinates, bundled as `data/locations.sqlite`.
 
-Weather data belongs to those services and is subject to their terms.
+Weather data belongs to those services and is subject to their terms. Read them: the *APIs* tab links to each.
 
 ## Install
 
@@ -32,15 +49,15 @@ git clone https://github.com/Grekto-dev/win11-like-weather-cinnamon-applet.git
 ln -s "$PWD/win11-like-weather-cinnamon-applet" ~/.local/share/cinnamon/applets/win11-weather@cinnamon
 ```
 
-(or copy the folder instead of linking). Then add **Win11 Weather** in *System Settings → Applets*, open its settings and enter your WeatherAPI.com key.
+(or copy the folder instead of linking). Then add **Win11 Weather** in *System Settings → Applets*, open its settings and, on the *APIs* tab, enter your WeatherAPI.com key (or choose other sources).
 
-To update, run `git pull` and reload the applet: *Configure* → ☰ → *Reload win11-weather@cinnamon*. If `stylesheet.css` changed (it did in 1.2.0), log out and back in, because Cinnamon keeps the old styles until then.
+To update, run `git pull` and reload the applet: *Configure* → ☰ → *Reload win11-weather@cinnamon*. If `stylesheet.css` changed (it did in 1.3.0), log out and back in, because Cinnamon keeps the old styles until then.
 
 ## Settings page
 
 | Section | Fields |
 |---|---|
-| API keys | WeatherAPI.com key · link to get a free key · Open-Meteo key (optional) · **Test the API keys** |
+| APIs tab | source of each item · for each source in use: keys, **Get a key**, **Terms of use**, **Test** |
 | Location | Country → State/Region → Subdivision (optional) → City/Municipality, a global city search box, optional manual `lat,lon` |
 | Preferences | Language (pt/en) · Celsius/Fahrenheit · update interval · warnings on the panel |
 
@@ -80,7 +97,9 @@ Icon names are plain English descriptions (`partly-cloudy-day`, `heavy-rain`, `a
 ## Tests
 
 ```bash
-node --test tests/modules.test.js                                 # texts, units, forecast, warnings, popup content, retry rules
+node --test tests/*.test.js tests/providers/*.test.js             # sources, choice and reserve, caches, texts, popup content
+python3 tests/providers/test_apple_jwt.py                         # WeatherKit token signature
+DISPLAY=:0 /usr/bin/python3 tests/test_api_page.py                # APIs tab logic (system Python, needs a display)
 python3 tests/check_mapping.py                                    # every icon the applet references exists
 python3 tests/test_locationdb.py                                  # location engine and database
 python3 tests/test_locale.py                                      # settings page fully translated, compiled catalogue up to date
@@ -92,7 +111,7 @@ The last one starts a separate Cinnamon on an invisible X server (`Xvfb`, from t
 
 ## Trademarks and affiliation
 
-This project is independent and is **not affiliated with, endorsed by or sponsored by Microsoft**, INMET, WeatherAPI.com or Open-Meteo. *Windows* is a trademark of Microsoft Corporation, mentioned only to describe the general taskbar-widget layout the applet follows.
+This project is independent and is **not affiliated with, endorsed by or sponsored by Microsoft**, INMET or any of the weather providers above; their names and logos are their own trademarks. *Windows* is a trademark of Microsoft Corporation, mentioned only to describe the general taskbar-widget layout the applet follows.
 
 ## Layout
 
@@ -101,14 +120,17 @@ This project is independent and is **not affiliated with, endorsed by or sponsor
 | `applet.js` | applet: panel button, settings, requests |
 | `content.js` | what the panel and the popup say, from the data received |
 | `flyout.js`, `anim.js` | the popup window, its drawing and its slide |
-| `forecast.js` | next hours and next days, from both sources |
-| `alerts.js` | warnings from INMET and WeatherAPI.com: one format, grouping, periods |
-| `weatherMap.js` | maps API condition codes and alert events to icons, alert colours and pollen levels |
+| `providers/` | one card (`.json`) and one adapter (`.js`) per source, all in the format of `providers/CONTRACT.md` |
+| `engine.js` | which source each item comes from, reserve, terms rules, what to show meanwhile |
+| `store.js`, `httpcache.js` | answers shared between panels; HTTP cache where the terms ask for it |
+| `alerts.js` | warnings: municipality, grouping, periods |
+| `sun.js` | sunrise and sunset for sources that do not give them |
+| `weatherMap.js` | maps condition codes and alert events to icons |
 | `i18n.js` | texts of the panel, popup and notifications (English, Portuguese) |
 | `format.js` | temperature, wind, distance, date and clock formatting |
 | `fetchPolicy.js` | retry delays, how long old data stays valid, meaning of API errors |
 | `settings-schema.json` | native settings page definition |
-| `location-picker.py` | GTK widget embedded in the settings page (location selector) |
+| `location-picker.py`, `api-page.py` | GTK widgets of the settings page (location selector, APIs tab) |
 | `locationdb.py` | location database query engine |
 | `data/locations.sqlite` | GeoNames-derived location database |
 | `stylesheet.css` | panel and popup styling |

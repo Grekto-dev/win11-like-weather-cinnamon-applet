@@ -14,7 +14,11 @@ GeoNames alternate-names table).
 The municipality codes corrected in alerts.js were checked against the municipal map and the list of
 municipalities of IBGE, Instituto Brasileiro de Geografia e Estatistica (https://servicodados.ibge.gov.br/).
 
-Weather data is fetched at run time from WeatherAPI.com, Open-Meteo and INMET, under their own terms:
+Weather data is fetched at run time from the sources chosen by the user (see README.md), under their own terms.
+Provider names and logos are trademarks of their owners. No logo is bundled: the applet downloads the official one
+from the provider, or uses the file the user picks, only to credit the data as that provider requires.
+- MET Norway (https://api.met.no/): data under CC BY 4.0, processed by the applet.
+- OpenWeather (https://openweathermap.org/): data under ODbL.
 - Open-Meteo (https://open-meteo.com/): forecast and pollen, CC BY 4.0.
 - INMET, Instituto Nacional de Meteorologia, Brazil (https://portal.inmet.gov.br/): weather warnings,
   reproduced with citation of the source.

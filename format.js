@@ -50,15 +50,6 @@ function clock(hours, minutes, use24h) {
     return `${hours % 12 || 12}:${pad(minutes)} ${hours < 12 ? "AM" : "PM"}`;
 }
 
-// "05:44 AM" (formato da WeatherAPI.com) no relógio do usuário. Perto dos polos a API responde
-// "No sunrise"/"No sunset": aí não há horário para mostrar.
-function apiClock(text, use24h) {
-    const m = /^(\d{1,2}):(\d{2})\s*([AP])M$/i.exec(String(text || "").trim());
-    if (!m) return NONE;
-    const hours = (Number(m[1]) % 12) + (m[3].toUpperCase() === "P" ? 12 : 0);
-    return clock(hours, Number(m[2]), use24h);
-}
-
 function dateClock(date, use24h) {
     return clock(date.getHours(), date.getMinutes(), use24h);
 }
@@ -100,6 +91,6 @@ function excerpt(text, limit) {
 }
 
 module.exports = {
-    number, decimal, percent, temperature, speed, distance, clock, apiClock, dateClock, hourLabel, dayMonth, dayName,
+    number, decimal, percent, temperature, speed, distance, clock, dateClock, hourLabel, dayMonth, dayName,
     moment, excerpt,
 };

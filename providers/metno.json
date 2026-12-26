@@ -1,0 +1,47 @@
+{
+  "id": "metno",
+  "name": "MET Norway",
+  "provides": [
+    "now",
+    "hours",
+    "days"
+  ],
+  "groups": [
+    [
+      "now",
+      "hours",
+      "days"
+    ]
+  ],
+  "keys": [],
+  "signup": "",
+  "site": "https://api.met.no/",
+  "credit": "MET Norway",
+  "terms": "https://api.met.no/doc/TermsOfService",
+  "notes": {
+    "pt": "Sem chave (CC BY 4.0). Ao escolher esta fonte você aceita os termos de uso da MET Norway, que registra o IP e as coordenadas. Consulta de 3 em 3 h (30 min nos países nórdicos); máximas e mínimas são calculadas da série e o UV é o de céu limpo.",
+    "en": "No key (CC BY 4.0). By choosing this source you accept MET Norway's Terms of Service; it logs your IP and coordinates. Updated every 3 hours (30 minutes in the Nordics); daily highs and lows are derived from the series and UV is the clear-sky value."
+  },
+  "links": [
+    {
+      "name": "CC BY 4.0",
+      "url": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  "httpCache": true,
+  "minMinutes": 180,
+  "minMinutesIn": {
+    "countries": [
+      "NO",
+      "SE",
+      "DK",
+      "FI",
+      "IS"
+    ],
+    "minutes": 30
+  },
+  "legal": {
+    "pt": "Dados da MET Norway processados pelo applet.",
+    "en": "MET Norway data processed by the applet."
+  }
+}

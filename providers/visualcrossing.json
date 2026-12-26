@@ -1,0 +1,15 @@
+{
+  "id": "visualcrossing",
+  "name": "Visual Crossing",
+  "provides": ["now", "hours", "days", "air", "alerts"],
+  "groups": [["now", "hours", "days", "air", "alerts"]],
+  "keys": [{"id": "key", "label": {"pt": "Chave da API", "en": "API key"}}],
+  "signup": "https://www.visualcrossing.com/sign-up/",
+  "site": "https://www.visualcrossing.com/",
+  "credit": "Visual Crossing Weather",
+  "terms": "https://www.visualcrossing.com/weather-services-terms/",
+  "notes": {
+    "pt": "Grátis, sem cartão: 1.000 registros por dia (uma atualização gasta 1), com crédito obrigatório. O limite vale para o aplicativo inteiro, mesmo com uma chave por usuário: distribuí-lo assim pede autorização da Visual Crossing.",
+    "en": "Free, no card: 1,000 records a day (one update costs 1), attribution required. The limit covers the whole application, even with one key per user: distributing it that way needs Visual Crossing's approval."
+  }
+}
