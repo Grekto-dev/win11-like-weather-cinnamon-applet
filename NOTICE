@@ -11,5 +11,8 @@ The database is rebuilt from the public GeoNames dumps by tools/locdb/build_db.p
 (selection and re-organisation of the original data; names in Portuguese come from the
 GeoNames alternate-names table).
 
-Weather data is fetched at run time from WeatherAPI.com and Open-Meteo, under their own terms;
-no weather data is bundled.
+Weather data is fetched at run time from WeatherAPI.com and Open-Meteo, under their own terms.
+Pollen values come from Open-Meteo (https://open-meteo.com/), generated from CAMS ENSEMBLE data
+(METEO FRANCE et al., CAMS European air quality forecasts, ENSEMBLE data, Copernicus Atmosphere
+Monitoring Service Atmosphere Data Store).
+No weather data is bundled: the response used by the automated tests is made up.

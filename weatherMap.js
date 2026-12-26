@@ -61,66 +61,17 @@ function getConditionIcon(code, isDay) {
     return `conditions/${name}.svg`;
 }
 
-function getConditionTextPt(code, isDay) {
-    const day = Boolean(isDay);
-    const map = {
-        1000: day ? "Ensolarado" : "Limpo",
-        1003: day ? "Parc. nublado" : "Parc. nublado",
-        1006: "Nublado",
-        1009: "Encoberto",
-        1030: "Névoa",
-        1063: "Chuva fraca",
-        1066: "Neve fraca",
-        1069: "Chuva/neve leve",
-        1072: "Garoa congelante",
-        1087: "Trovoada",
-        1114: "Neve com vento",
-        1117: "Nevasca",
-        1135: "Nevoeiro",
-        1147: "Nevoeiro",
-        1150: "Garoa",
-        1153: "Garoa",
-        1168: "Garoa congelante",
-        1171: "Garoa congelante",
-        1180: "Chuva fraca",
-        1183: "Chuva fraca",
-        1186: "Chuva",
-        1189: "Chuva",
-        1192: "Chuva forte",
-        1195: "Chuva forte",
-        1198: "Chuva congelante",
-        1201: "Chuva congelante",
-        1204: "Chuva/neve leve",
-        1207: "Chuva e neve",
-        1210: "Neve fraca",
-        1213: "Neve fraca",
-        1216: "Neve",
-        1219: "Neve",
-        1222: "Neve forte",
-        1225: "Neve forte",
-        1237: "Granizo",
-        1240: "Chuva fraca",
-        1243: "Chuva",
-        1246: "Chuva forte",
-        1249: "Chuva/neve leve",
-        1252: "Chuva e neve",
-        1255: "Neve fraca",
-        1258: "Neve forte",
-        1261: "Granizo leve",
-        1264: "Granizo",
-        1273: "Trovoada",
-        1276: "Tempestade",
-        1279: "Trovoada/neve",
-        1282: "Tempestade/neve"
-    };
-    return map[code] || (day ? "Parc. nublado" : "Pred. limpo");
+// Cor do alerta pela severidade CAP, na escala do MeteoAlarm (e do INMET):
+// Moderate = amarelo, Severe = laranja, Extreme = vermelho.
+function getAlertLevel(severity) {
+    const sev = String(severity || "").toLowerCase();
+    if (sev.includes("extreme")) return "red";
+    if (sev.includes("severe")) return "orange";
+    return "yellow";
 }
 
 function getAlertIcon(eventName, severity) {
-    const ev = (eventName || "").toLowerCase();
-    const sev = (severity || "").toLowerCase();
-    const level = sev.includes("extreme") || sev.includes("severe") ? "red" :
-                  sev.includes("moderate") ? "orange" : "yellow";
+    const ev = String(eventName || "").toLowerCase();
     const has = (...words) => words.some((w) => ev.includes(w));
 
     let glyph = "other";
@@ -140,35 +91,19 @@ function getAlertIcon(eventName, severity) {
     else if (has("fire", "incêndio", "incendio", "queimada")) glyph = "wildfire";
     else if (has("drought", "seca")) glyph = "drought";
 
-    return `alerts/${glyph}-${level}.svg`;
+    return `alerts/${glyph}-${getAlertLevel(severity)}.svg`;
 }
 
-function getAqiLabel(epaIndex) {
-    const labels = {
-        1: "Boa",
-        2: "Moderada",
-        3: "Ruim (Sensíveis)",
-        4: "Ruim",
-        5: "Muito Ruim",
-        6: "Perigosa"
-    };
-    return labels[epaIndex] || "Desconhecida";
-}
+const POLLEN_KEYS = ["alder_pollen", "birch_pollen", "grass_pollen", "mugwort_pollen", "olive_pollen", "ragweed_pollen"];
 
-function getPollenLevel(currentPollen) {
-    if (!currentPollen) return { label: "Indisponível", max: 0 };
-    const values = [
-        currentPollen.alder_pollen || 0,
-        currentPollen.birch_pollen || 0,
-        currentPollen.grass_pollen || 0,
-        currentPollen.mugwort_pollen || 0,
-        currentPollen.olive_pollen || 0,
-        currentPollen.ragweed_pollen || 0
-    ];
+// Maior concentração entre os tipos medidos: {level, max}. A Open-Meteo só cobre a Europa; fora
+// dela todos os valores vêm nulos, e o resultado é null (sem dado, o que é diferente de "baixo").
+function summarizePollen(current) {
+    const values = POLLEN_KEYS.map((k) => (current ? current[k] : null)).filter((v) => typeof v === "number");
+    if (!values.length) return null;
     const max = Math.max(...values);
-    let label = "Baixo";
-    if (max >= 100) label = "Muito Alto";
-    else if (max >= 50) label = "Alto";
-    else if (max >= 10) label = "Moderado";
-    return { label, max: Math.round(max) };
+    const level = max >= 100 ? "veryHigh" : max >= 50 ? "high" : max >= 10 ? "moderate" : "low";
+    return { level, max: Math.round(max) };
 }
+
+module.exports = { getConditionIcon, getAlertIcon, getAlertLevel, summarizePollen };

@@ -1,20 +1,18 @@
-/* Painel (barra de tarefas) e popup */
+/* Painel (barra de tarefas) e popup.
+   As cores padrão são as do tema escuro; .wx-light (posta pelo applet conforme a cor de texto do
+   tema em uso) troca todas elas pelas do tema claro. */
 .win11-weather-box {
     spacing: 6px;
     padding: 0px;
     margin: 0px;
 }
 
-.win11-weather-box:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-}
-
-.win11-weather-icon {
-    icon-size: 24px;
-}
-
 .win11-weather-text-box {
     spacing: 1px;
+}
+
+.win11-weather-text-line {
+    spacing: 6px;
 }
 
 .win11-weather-temp {
@@ -35,7 +33,16 @@
     color: #cccccc;
 }
 
-/* Popup Menu */
+.wx-light .win11-weather-temp {
+    color: #1b1b1b;
+}
+
+.wx-light .win11-weather-cond,
+.wx-light .win11-weather-offline {
+    color: #5c5c5c;
+}
+
+/* Popup */
 .win11-popup-container {
     padding: 14px;
     spacing: 12px;
@@ -44,6 +51,15 @@
 
 .win11-popup-header {
     spacing: 12px;
+}
+
+/* 340px do conteúdo menos o ícone, o espaço e, nos alertas, a borda interna */
+.win11-popup-header-text {
+    width: 276px;
+}
+
+.win11-popup-alert-text {
+    width: 288px;
 }
 
 .win11-popup-city {
@@ -78,11 +94,24 @@
 }
 
 .win11-popup-alert {
-    background-color: rgba(235, 87, 87, 0.18);
-    border: 1px solid rgba(235, 87, 87, 0.45);
     border-radius: 8px;
     padding: 8px 10px;
     spacing: 8px;
+}
+
+.win11-popup-alert-red {
+    background-color: rgba(235, 87, 87, 0.18);
+    border: 1px solid rgba(235, 87, 87, 0.45);
+}
+
+.win11-popup-alert-orange {
+    background-color: rgba(242, 143, 56, 0.18);
+    border: 1px solid rgba(242, 143, 56, 0.45);
+}
+
+.win11-popup-alert-yellow {
+    background-color: rgba(242, 201, 76, 0.16);
+    border: 1px solid rgba(242, 201, 76, 0.45);
 }
 
 .win11-popup-row {
@@ -98,4 +127,38 @@
     font-size: 9.5pt;
     font-weight: 600;
     color: #ffffff;
+}
+
+.win11-popup-footer {
+    font-size: 8.5pt;
+    color: #a0a0a0;
+}
+
+.win11-popup-stale {
+    font-size: 8.5pt;
+    color: #f2c94c;
+}
+
+.wx-light .win11-popup-city,
+.wx-light .win11-popup-big-temp,
+.wx-light .win11-popup-value {
+    color: #1b1b1b;
+}
+
+.wx-light .win11-popup-desc,
+.wx-light .win11-popup-label,
+.wx-light .win11-popup-footer {
+    color: #5c5c5c;
+}
+
+.wx-light .win11-popup-section-title {
+    color: #0b57a4;
+}
+
+.wx-light .win11-popup-card {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.wx-light .win11-popup-stale {
+    color: #8a5a00;
 }

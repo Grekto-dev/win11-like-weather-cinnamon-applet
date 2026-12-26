@@ -3,7 +3,7 @@
     "name": "Win11 Weather",
     "description": "Taskbar-style weather applet using WeatherAPI.com + Open-Meteo (pollen), with an offline world location database (GeoNames)",
     "max-instances": -1,
-    "version": "1.0.0",
+    "version": "1.1.0",
     "author": "Grekto-dev",
-    "website": "https://github.com/Grekto-dev/win11-like-weather"
+    "website": "https://github.com/Grekto-dev/win11-like-weather-cinnamon-applet"
 }

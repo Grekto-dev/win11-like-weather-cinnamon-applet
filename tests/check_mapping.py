@@ -33,7 +33,8 @@ if r.returncode:
 used = set(json.loads(r.stdout))
 applet = open(os.path.join(ROOT, "applet.js")).read()
 used |= set(re.findall(r'"((?:insights|air|alerts|conditions)/[\w-]+\.svg)"', applet))
-used |= set(re.findall(r'icons/([\w-]+\.svg)', applet))
+used |= set(re.findall(r'"([\w-]+\.svg)"', applet))
+used |= {f"air/aqi-{n}.svg" for n in range(1, 7)}
 missing = sorted(p for p in used if not os.path.isfile(os.path.join(ROOT, "icons", p)))
 print(f"{len(used)} ícones referenciados; faltando: {len(missing)}")
 for m in missing:
