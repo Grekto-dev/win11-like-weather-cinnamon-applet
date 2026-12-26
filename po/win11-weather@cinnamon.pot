@@ -25,7 +25,7 @@ msgstr ""
 msgid "Open-Meteo API key (optional)"
 msgstr ""
 
-msgid "Pollen data comes from Open-Meteo. The free API needs no key; fill this in only if you have a commercial plan."
+msgid "Pollen and part of the 7-day forecast come from Open-Meteo. The free API needs no key; fill this in only if you have a commercial plan."
 msgstr ""
 
 msgid "Test the API keys"
@@ -61,10 +61,16 @@ msgstr ""
 msgid "min"
 msgstr ""
 
+msgid "Show weather warnings on the panel"
+msgstr ""
+
+msgid "While a warning is in force, the panel button shows it for three minutes every half hour. The popup always lists every warning."
+msgstr ""
+
 msgid "About"
 msgstr ""
 
-msgid "Weather data: WeatherAPI.com. Pollen: Open-Meteo, from CAMS ENSEMBLE data. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
+msgid "Weather data: WeatherAPI.com. Days beyond its forecast: Open-Meteo. Pollen: Open-Meteo, from CAMS ENSEMBLE data. Warnings in Brazil: INMET. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
 msgstr ""
 
 msgid "<b>Location database not found.</b>\nRun: python3 tools/locdb/build_db.py"

@@ -1,9 +1,9 @@
 {
     "uuid": "win11-weather@cinnamon",
     "name": "Win11 Weather",
-    "description": "Taskbar-style weather applet using WeatherAPI.com + Open-Meteo (pollen), with an offline world location database (GeoNames)",
+    "description": "Windows 11-like weather applet: next hours, 7 days and official warnings (WeatherAPI.com, Open-Meteo, INMET), with an offline world location database (GeoNames)",
     "max-instances": -1,
-    "version": "1.1.0",
+    "version": "1.2.0",
     "author": "Grekto-dev",
     "website": "https://github.com/Grekto-dev/win11-like-weather-cinnamon-applet"
 }

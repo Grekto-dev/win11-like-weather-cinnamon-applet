@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Grekto-dev
-// Mapeamento de códigos da WeatherAPI.com para os ícones SVG originais do applet (icons/).
+// Mapeamento de códigos da WeatherAPI.com e de avisos para os ícones SVG originais do applet (icons/).
 
 function getConditionIcon(code, isDay) {
     const day = Boolean(isDay);
@@ -70,28 +70,29 @@ function getAlertLevel(severity) {
     return "yellow";
 }
 
-function getAlertIcon(eventName, severity) {
+// level: "red" | "orange" | "yellow". Os nomes cobrem os avisos da WeatherAPI.com e os tipos do INMET.
+function getAlertIcon(eventName, level) {
     const ev = String(eventName || "").toLowerCase();
     const has = (...words) => words.some((w) => ev.includes(w));
 
     let glyph = "other";
     if (has("blizzard", "nevasca")) glyph = "blizzard";
     else if (has("thunder", "trovoada", "tempestade")) glyph = "thunderstorm";
-    else if (has("cyclone", "hurricane", "typhoon", "tropical", "ciclone", "furac", "tufão", "tufao")) glyph = "cyclone";
-    else if (has("flood", "enchente", "alagamento", "inunda")) glyph = "flood";
+    else if (has("cyclone", "hurricane", "typhoon", "tropical", "tornado", "ciclone", "furac", "tufão", "tufao")) glyph = "cyclone";
+    else if (has("flood", "surge", "surf", "enchente", "alagamento", "inunda", "ressaca")) glyph = "flood";
     else if (has("hail", "granizo")) glyph = "hail";
     else if (has("rain", "chuva")) glyph = "rainstorm";
-    else if (has("snow", "neve")) glyph = "snow";
+    else if (has("snow", "winter", "neve")) glyph = "snow";
     else if (has("frost", "geada", "freez")) glyph = "frost";
-    else if (has("cold", "frio")) glyph = "cold";
+    else if (has("cold", "frio", "friagem", "declínio de temp")) glyph = "cold";
     else if (has("heat", "calor", "high temp")) glyph = "heat";
-    else if (has("wind", "vento", "gale")) glyph = "wind";
+    else if (has("wind", "vento", "gale", "vendaval")) glyph = "wind";
     else if (has("fog", "nevoeiro")) glyph = "fog";
     else if (has("air quality", "qualidade do ar", "poluição", "poluicao", "smoke", "fumaça", "fumaca")) glyph = "air-quality";
     else if (has("fire", "incêndio", "incendio", "queimada")) glyph = "wildfire";
-    else if (has("drought", "seca")) glyph = "drought";
+    else if (has("drought", "low humidity", "seca", "estiagem", "umidade")) glyph = "drought";
 
-    return `alerts/${glyph}-${getAlertLevel(severity)}.svg`;
+    return `alerts/${glyph}-${level}.svg`;
 }
 
 const POLLEN_KEYS = ["alder_pollen", "birch_pollen", "grass_pollen", "mugwort_pollen", "olive_pollen", "ragweed_pollen"];

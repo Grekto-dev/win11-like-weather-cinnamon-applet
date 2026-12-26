@@ -25,8 +25,8 @@ msgstr "Obter uma chave gratuita da WeatherAPI.com"
 msgid "Open-Meteo API key (optional)"
 msgstr "Chave da API Open-Meteo (opcional)"
 
-msgid "Pollen data comes from Open-Meteo. The free API needs no key; fill this in only if you have a commercial plan."
-msgstr "Os dados de pólen vêm da Open-Meteo. A API gratuita não exige chave; preencha só se tiver um plano comercial."
+msgid "Pollen and part of the 7-day forecast come from Open-Meteo. The free API needs no key; fill this in only if you have a commercial plan."
+msgstr "O pólen e parte da previsão de 7 dias vêm da Open-Meteo. A API gratuita não exige chave; preencha só se tiver um plano comercial."
 
 msgid "Test the API keys"
 msgstr "Testar as chaves de API"
@@ -61,11 +61,17 @@ msgstr "Intervalo de atualização"
 msgid "min"
 msgstr "min"
 
+msgid "Show weather warnings on the panel"
+msgstr "Mostrar avisos meteorológicos na barra"
+
+msgid "While a warning is in force, the panel button shows it for three minutes every half hour. The popup always lists every warning."
+msgstr "Enquanto um aviso está em vigor, o botão da barra o mostra por três minutos a cada meia hora. O popup sempre lista todos os avisos."
+
 msgid "About"
 msgstr "Sobre"
 
-msgid "Weather data: WeatherAPI.com. Pollen: Open-Meteo, from CAMS ENSEMBLE data. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
-msgstr "Dados do tempo: WeatherAPI.com. Pólen: Open-Meteo, com dados do CAMS ENSEMBLE. Nomes de lugares e coordenadas: GeoNames (geonames.org, CC BY 4.0)."
+msgid "Weather data: WeatherAPI.com. Days beyond its forecast: Open-Meteo. Pollen: Open-Meteo, from CAMS ENSEMBLE data. Warnings in Brazil: INMET. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
+msgstr "Dados do tempo: WeatherAPI.com. Dias além da previsão dela: Open-Meteo. Pólen: Open-Meteo, com dados do CAMS ENSEMBLE. Avisos no Brasil: INMET. Nomes de lugares e coordenadas: GeoNames (geonames.org, CC BY 4.0)."
 
 msgid "<b>Location database not found.</b>\nRun: python3 tools/locdb/build_db.py"
 msgstr "<b>Banco de locais não encontrado.</b>\nExecute: python3 tools/locdb/build_db.py"

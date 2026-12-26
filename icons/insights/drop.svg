@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+<defs>
+<linearGradient id="drop-one" gradientUnits="userSpaceOnUse" x1="-9.2" y1="-33" x2="9.2" y2="33"><stop offset="0" stop-color="#5CBBF8"/><stop offset="1" stop-color="#1E88E5"/></linearGradient>
+</defs>
+<path transform="translate(36 36) rotate(0)" d="M0 -33C5.75 -17.95 23 -10.7 23 10A23 23 0 0 1 -23 10C-23 -10.7 -5.75 -17.95 0 -33Z" fill="url(#drop-one)"/>
+</svg>

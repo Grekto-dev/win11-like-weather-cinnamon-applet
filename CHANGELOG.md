@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+
+- New popup, in the design of the Windows 11 weather card measured on the original (`docs/REFERENCE.md`), with the next
+  7 hours and the next 7 days. WeatherAPI.com's free plan stops at three days; Open-Meteo supplies the others.
+- Official warnings in Brazil, straight from INMET, for the chosen municipality: danger level, period, description and
+  a link to the original. The same warning issued for several days is listed once. They show up even when
+  WeatherAPI.com fails, and if INMET does not answer the popup says so.
+- The panel button also shows the worst warning in force, for three minutes every half hour, starting the moment it
+  comes into force. *Show weather warnings on the panel* turns it off.
+- The popup slides out from behind the panel, in the corner where the button is, unless effects on menus are off in
+  Cinnamon. It has its own light and dark colours.
+- Links to the sources, and buttons to update and to open the settings.
+
+### Changed
+
+- Pollen and the extra days are asked once an hour, and warnings every 10 minutes at most, however short the update
+  interval is. The update button asks for everything again.
+- A failure of Open-Meteo or INMET keeps their last answer for the same place.
+- Requests identify the applet and its version (`User-Agent`).
+
+### Fixed
+
+- The popup is redrawn only when something in it changed, so an update no longer takes away the highlight and the
+  scroll position while you read it.
+- Tornado, storm surge, cold spell, low humidity and other events got the generic warning icon.
+
 ## 1.1.0
 
 ### Fixed

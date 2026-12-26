@@ -18,21 +18,31 @@ const TEXT = {
         problemNetwork: "Could not reach WeatherAPI.com. The applet keeps trying.",
         problemServer: "WeatherAPI.com answered with an error. The applet keeps trying.",
         feelsLike: "Feels like %s",
-        details: "Details and insights",
+        maxMin: "High %s • Low %s",
         uv: "UV index",
         wind: "Wind",
         humidity: "Humidity",
         visibility: "Visibility",
-        sun: "Sunrise / Sunset",
-        air: "Air quality & pollen",
-        aqi: "AQI (WeatherAPI)",
-        pollen: "Pollen (Open-Meteo)",
+        sunrise: "Sunrise",
+        sunset: "Sunset",
+        aqi: "Air quality",
+        pollen: "Pollen",
         pollenValue: "%s (%s grains/m³)",
         pollenNoCoverage: "Not available in this region",
         pollenError: "Unavailable right now",
+        daysError: "Open-Meteo did not answer: the remaining days are missing.",
         unknown: "Unknown",
         alert: "Weather alert",
-        alertUntil: "until %s",
+        alertsMore: "%s more warnings",
+        alertsError: "INMET is not answering: there may be warnings not listed here.",
+        alertsNoPlace: "To get the INMET warnings, choose the city from the list in the settings.",
+        inForce: "In force",
+        inForceUntil: "In force until %s",
+        startsAt: "From %s",
+        range: "%s to %s",
+        today: "Today",
+        tomorrow: "Tomorrow",
+        openWarning: "Open on the INMET website",
         refresh: "Update now",
         retry: "Try again",
         openSettings: "Open the settings",
@@ -55,21 +65,31 @@ const TEXT = {
         problemNetwork: "Não foi possível acessar a WeatherAPI.com. O applet continua tentando.",
         problemServer: "A WeatherAPI.com respondeu com erro. O applet continua tentando.",
         feelsLike: "Sensação %s",
-        details: "Detalhes e Insights",
+        maxMin: "Máx. %s • Mín. %s",
         uv: "Índice UV",
         wind: "Vento",
         humidity: "Umidade",
         visibility: "Visibilidade",
-        sun: "Nascer / Pôr do Sol",
-        air: "Qualidade do Ar & Pólen",
-        aqi: "AQI (WeatherAPI)",
-        pollen: "Pólen (Open-Meteo)",
+        sunrise: "Nascer do sol",
+        sunset: "Pôr do sol",
+        aqi: "Qualidade do ar",
+        pollen: "Pólen",
         pollenValue: "%s (%s grãos/m³)",
         pollenNoCoverage: "Indisponível nesta região",
         pollenError: "Indisponível no momento",
+        daysError: "A Open-Meteo não respondeu: faltam os outros dias.",
         unknown: "Desconhecida",
         alert: "Alerta meteorológico",
-        alertUntil: "até %s",
+        alertsMore: "Mais %s avisos",
+        alertsError: "O INMET não respondeu: pode haver avisos que não aparecem aqui.",
+        alertsNoPlace: "Para receber os avisos do INMET, escolha a cidade na lista das configurações.",
+        inForce: "Em vigor",
+        inForceUntil: "Em vigor até %s",
+        startsAt: "A partir de %s",
+        range: "%s a %s",
+        today: "Hoje",
+        tomorrow: "Amanhã",
+        openWarning: "Ver no site do INMET",
         refresh: "Atualizar agora",
         retry: "Tentar novamente",
         openSettings: "Abrir as configurações",
@@ -199,6 +219,37 @@ const POLLEN = {
     pt: { low: "Baixo", moderate: "Moderado", high: "Alto", veryHigh: "Muito Alto" },
 };
 
+const WEEKDAYS = {
+    en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    pt: ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"],
+};
+
+// Tipos e graus de aviso do INMET, que só publica em português (lista da legenda de avisos.inmet.gov.br).
+const INMET = {
+    "Perigo Potencial": "Potential danger",
+    "Perigo": "Danger",
+    "Grande Perigo": "Great danger",
+    "Acumulado de Chuva": "Heavy rainfall totals",
+    "Baixa Umidade": "Low humidity",
+    "Chuvas Intensas": "Heavy rain",
+    "Declínio de Temperatura": "Temperature drop",
+    "Estiagem": "Dry spell",
+    "Friagem": "Cold spell",
+    "Geada": "Frost",
+    "Granizo": "Hail",
+    "Incêndios": "Wildfires",
+    "Neve": "Snow",
+    "Onda de Calor": "Heat wave",
+    "Onda de Frio": "Cold wave",
+    "Ressaca": "Rough sea",
+    "Seca": "Drought",
+    "Tempestade": "Storm",
+    "Tempestade de Raios": "Lightning storm",
+    "Tornados": "Tornadoes",
+    "Vendaval": "Gale",
+    "Ventos Costeiros": "Coastal winds",
+};
+
 function normalize(lang) {
     return LANGUAGES.includes(lang) ? lang : "en";
 }
@@ -230,7 +281,17 @@ function windDirection(lang, dir) {
     return normalize(lang) === "pt" ? d.replace(/W/g, "O") : d;
 }
 
+// "2026-12-27" -> "dom"
+function weekday(lang, date) {
+    return WEEKDAYS[normalize(lang)][new Date(`${date}T00:00:00Z`).getUTCDay()] || "";
+}
+
+// Texto do INMET no idioma do applet; o que não estiver na lista fica como veio.
+function inmetText(lang, text) {
+    return normalize(lang) === "pt" ? text : INMET[text] || text;
+}
+
 module.exports = {
-    LANGUAGES, TEXT, CONDITIONS, AQI, POLLEN,
-    normalize, tr, conditionText, aqiLabel, pollenLabel, windDirection,
+    LANGUAGES, TEXT, CONDITIONS, AQI, POLLEN, WEEKDAYS, INMET,
+    normalize, tr, conditionText, aqiLabel, pollenLabel, windDirection, weekday, inmetText,
 };

@@ -8,9 +8,12 @@ Cada nível é carregado sob demanda, já filtrado pelo nível anterior; todos a
 
 Dados: GeoNames (https://www.geonames.org/), licença CC BY 4.0.
 """
+import json
+import math
 import os
 import re
 import sqlite3
+import sys
 import unicodedata
 
 DEFAULT_DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "locations.sqlite")
@@ -178,3 +181,16 @@ class LocationDB:
     def get_place(self, place_id):
         r = self.db.execute("SELECT * FROM place WHERE id=?", (place_id,)).fetchone()
         return self._place(r) if r else None
+
+    def nearest(self, lat, lon):
+        """lugar do banco mais próximo de uma coordenada, em qualquer país; None a mais de ~3 graus de todos."""
+        k = math.cos(math.radians(lat)) ** 2
+        r = self.db.execute(
+            "SELECT * FROM place WHERE lat BETWEEN ? AND ? "
+            "ORDER BY (lat-?)*(lat-?) + (lon-?)*(lon-?)*? LIMIT 1",
+            (lat - 3, lat + 3, lat, lat, lon, lon, k)).fetchone()
+        return self._place(r) if r and abs(r["lon"] - lon) * math.sqrt(k) <= 3 else None
+
+
+if __name__ == "__main__":      # locationdb.py LAT LON -> lugar mais próximo, em JSON (usado por applet.js)
+    print(json.dumps(LocationDB().nearest(float(sys.argv[1]), float(sys.argv[2]))))

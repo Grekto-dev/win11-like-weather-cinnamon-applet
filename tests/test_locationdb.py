@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Grekto-dev
 """Testes do motor de locais (data/locations.sqlite). Uso: python3 tests/test_locationdb.py"""
-import os, sys, time, unittest
+import json, os, re, subprocess, sys, time, unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, ROOT)
 from locationdb import LocationDB, OTHER, norm
 
 
@@ -34,6 +35,24 @@ class T(unittest.TestCase):
         rows, total = self.pt.places("BR", "29")          # Goiás
         self.assertTrue(240 <= total <= 260, total)       # 246 municípios
         self.assertIn("Goiânia", [p["name"] for p in rows])
+
+    def test_municipality_fixes_still_apply(self):
+        """A tabela IBGE_FIX de alerts.js corrige este banco: se ele for refeito, tools/locdb/check_ibge.py."""
+        with open(os.path.join(ROOT, "alerts.js"), encoding="utf-8") as f:
+            fixes = re.findall(r'^    (\d+): "(\d{7})",', f.read(), re.M)
+        self.assertGreater(len(fixes), 40)
+        for place, code in fixes:
+            found = self.pt.get_place(int(place))
+            self.assertEqual(found["country"], "BR")
+            self.assertNotEqual(found["admin2"], code, f"{found['label']}: correção desnecessária")
+
+    def test_nearest(self):
+        self.assertEqual(self.pt.nearest(-16.7, -49.3)["admin2"], "5208707")
+        self.assertEqual(self.pt.nearest(38.72, -9.14)["country"], "PT")
+        self.assertIsNone(self.pt.nearest(0, -30), "no meio do Atlântico")
+        out = subprocess.run([sys.executable, os.path.join(ROOT, "locationdb.py"), "-23.55", "-46.63"],
+                             capture_output=True, text=True, check=True).stdout
+        self.assertEqual(json.loads(out)["id"], 3448439, "como o applet chama")
 
     def test_filters(self):
         self.assertEqual([k for k, _ in self.pt.countries("brasil")], ["BR"])

@@ -119,6 +119,14 @@ def humidity():
     return s
 
 
+@icon("insights/drop")
+def single_drop():
+    """Gota sozinha, para acompanhar porcentagens em 10 px."""
+    s = Svg()
+    drop2(s, 36, 36, 46, 66, gid="drop-one")
+    return s
+
+
 @icon("insights/visibility")
 def visibility():
     s = Svg()

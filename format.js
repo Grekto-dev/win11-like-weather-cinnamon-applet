@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Grekto-dev
-// Formatação de números, unidades e horários. Funções puras: nada aqui depende do Cinnamon.
+// Formatação de números, unidades, horários e datas. Funções puras: nada aqui depende do Cinnamon.
+
+const { tr } = require("./i18n");
 
 const NONE = "—";       // a API não informou o valor
 
@@ -10,6 +12,10 @@ function measure(value, digits, lang, suffix) {
     const scale = 10 ** digits;
     const text = String(Math.round(value * scale) / scale + 0);
     return (lang === "pt" ? text.replace(".", ",") : text) + suffix;
+}
+
+function number(value) {
+    return measure(value, 0, "", "");
 }
 
 function decimal(value, lang) {
@@ -57,19 +63,34 @@ function dateClock(date, use24h) {
     return clock(date.getHours(), date.getMinutes(), use24h);
 }
 
-// Validade de um alerta: só a hora se for hoje; senão, dia e hora. null = data ilegível.
-function alertDeadline(iso, now, use24h, lang) {
-    const date = new Date(iso);
-    if (!iso || isNaN(date.getTime())) return null;
-    const time = dateClock(date, use24h);
-    if (date.toDateString() === now.toDateString()) return time;
-    const day = lang === "pt"
-        ? `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`
-        : `${pad(date.getMonth() + 1)}/${pad(date.getDate())}`;
-    return `${day} ${time}`;
+// Rótulo de uma coluna de hora: "15:00" ou "3 PM".
+function hourLabel(hour, use24h) {
+    if (!Number.isFinite(hour)) return NONE;
+    return use24h ? `${pad(hour)}:00` : `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`;
 }
 
-// Primeiras palavras de um texto longo (a descrição de um alerta chega a milhares de caracteres).
+// Os instantes (t) abaixo são em ms; `now` é o Date de agora.
+function dayMonth(t, lang) {
+    const date = new Date(t);
+    const [day, month] = [pad(date.getDate()), pad(date.getMonth() + 1)];
+    return lang === "pt" ? `${day}/${month}` : `${month}/${day}`;
+}
+
+function dayName(t, now, lang) {
+    const key = dayMonth(t, lang);
+    if (key === dayMonth(now.getTime(), lang)) return tr(lang, "today");
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
+    return key === dayMonth(tomorrow.getTime(), lang) ? tr(lang, "tomorrow") : key;
+}
+
+// Só a hora se for hoje; senão, dia e hora.
+function moment(t, now, use24h, lang) {
+    const date = new Date(t);
+    const time = dateClock(date, use24h);
+    return date.toDateString() === now.toDateString() ? time : `${dayMonth(t, lang)} ${time}`;
+}
+
+// Primeiras palavras de um texto longo.
 function excerpt(text, limit) {
     const clean = String(text || "").replace(/\s+/g, " ").trim();
     if (clean.length <= limit) return clean;
@@ -79,5 +100,6 @@ function excerpt(text, limit) {
 }
 
 module.exports = {
-    decimal, percent, temperature, speed, distance, clock, apiClock, dateClock, alertDeadline, excerpt,
+    number, decimal, percent, temperature, speed, distance, clock, apiClock, dateClock, hourLabel, dayMonth, dayName,
+    moment, excerpt,
 };

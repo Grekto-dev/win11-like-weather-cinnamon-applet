@@ -18,7 +18,7 @@
         "type": "entry",
         "default": "",
         "description": "Open-Meteo API key (optional)",
-        "tooltip": "Pollen data comes from Open-Meteo. The free API needs no key; fill this in only if you have a commercial plan."
+        "tooltip": "Pollen and part of the 7-day forecast come from Open-Meteo. The free API needs no key; fill this in only if you have a commercial plan."
     },
     "test-keys": {
         "type": "button",
@@ -86,6 +86,12 @@
         "units": "min",
         "description": "Update interval"
     },
+    "panel-alerts": {
+        "type": "switch",
+        "default": true,
+        "description": "Show weather warnings on the panel",
+        "tooltip": "While a warning is in force, the panel button shows it for three minutes every half hour. The popup always lists every warning."
+    },
 
     "header-about": {
         "type": "header",
@@ -93,6 +99,6 @@
     },
     "about": {
         "type": "label",
-        "description": "Weather data: WeatherAPI.com. Pollen: Open-Meteo, from CAMS ENSEMBLE data. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
+        "description": "Weather data: WeatherAPI.com. Days beyond its forecast: Open-Meteo. Pollen: Open-Meteo, from CAMS ENSEMBLE data. Warnings in Brazil: INMET. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
     }
 }

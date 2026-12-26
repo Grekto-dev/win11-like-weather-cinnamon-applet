@@ -11,8 +11,21 @@ The database is rebuilt from the public GeoNames dumps by tools/locdb/build_db.p
 (selection and re-organisation of the original data; names in Portuguese come from the
 GeoNames alternate-names table).
 
-Weather data is fetched at run time from WeatherAPI.com and Open-Meteo, under their own terms.
+The municipality codes corrected in alerts.js were checked against the municipal map and the list of
+municipalities of IBGE, Instituto Brasileiro de Geografia e Estatistica (https://servicodados.ibge.gov.br/).
+
+Weather data is fetched at run time from WeatherAPI.com, Open-Meteo and INMET, under their own terms:
+- Open-Meteo (https://open-meteo.com/): forecast and pollen, CC BY 4.0.
+- INMET, Instituto Nacional de Meteorologia, Brazil (https://portal.inmet.gov.br/): weather warnings,
+  reproduced with citation of the source.
 Pollen values come from Open-Meteo (https://open-meteo.com/), generated from CAMS ENSEMBLE data
 (METEO FRANCE et al., CAMS European air quality forecasts, ENSEMBLE data, Copernicus Atmosphere
 Monitoring Service Atmosphere Data Store).
-No weather data is bundled: the response used by the automated tests is made up.
+No weather data is bundled, except in the automated tests: they contain six warnings of INMET and the
+8-day forecast of Open-Meteo for Goiania, of 26 December 2026. The other test data is made up.
+
+Code and measurements from another project of the same author
+------------------------------------------------------------
+The slide of the popup (anim.js), its position and part of the values in docs/REFERENCE.md come from
+Win11-Like Sound (https://github.com/Grekto-dev/win11-like-sound), Copyright (C) 2026 Grekto-dev,
+GPL-3.0-or-later.

@@ -1,6 +1,10 @@
-/* Painel (barra de tarefas) e popup.
-   As cores padrão são as do tema escuro; .wx-light (posta pelo applet conforme a cor de texto do
-   tema em uso) troca todas elas pelas do tema claro. */
+/* Cores e medidas do popup: cartão "Clima" do Windows 11 e tokens do Fluent (ver docs/REFERENCE.md).
+   As cores padrão são as do tema escuro; .wx-light (posta pelo applet conforme a cor de texto do tema em
+   uso) troca todas elas pelas do tema claro. Textos e larguras de texto em pt acompanham o tamanho de texto
+   escolhido no sistema: 9pt = 12px e 10.5pt = 14px a 100%. */
+
+/* ---- botão da barra ---- */
+
 .win11-weather-box {
     spacing: 6px;
     padding: 0px;
@@ -33,132 +37,412 @@
     color: #cccccc;
 }
 
+.win11-weather-red {
+    color: #ff99a4;
+}
+
+.win11-weather-orange {
+    color: #ffb27a;
+}
+
+.win11-weather-yellow {
+    color: #fce100;
+}
+
 .wx-light .win11-weather-temp {
     color: #1b1b1b;
 }
 
 .wx-light .win11-weather-cond,
 .wx-light .win11-weather-offline {
-    color: #5c5c5c;
+    color: #545454;
 }
 
-/* Popup */
-.win11-popup-container {
-    padding: 14px;
-    spacing: 12px;
-    min-width: 340px;
+.wx-light .win11-weather-red {
+    color: #9f1d15;
 }
 
-.win11-popup-header {
-    spacing: 12px;
+.wx-light .win11-weather-orange {
+    color: #9a3f00;
 }
 
-/* 340px do conteúdo menos o ícone, o espaço e, nos alertas, a borda interna */
-.win11-popup-header-text {
-    width: 276px;
+.wx-light .win11-weather-yellow {
+    color: #7a4a00;
 }
 
-.win11-popup-alert-text {
-    width: 288px;
-}
-
-.win11-popup-city {
-    font-size: 11pt;
-    font-weight: 600;
+/* botão realçado pelo tema com uma cor viva: as duas linhas como o texto dos outros applets */
+.wx-vivid .win11-weather-temp,
+.wx-vivid .win11-weather-cond,
+.wx-vivid .win11-weather-offline {
     color: #ffffff;
 }
 
-.win11-popup-big-temp {
-    font-size: 24pt;
-    font-weight: 700;
-    color: #ffffff;
-}
-
-.win11-popup-desc {
-    font-size: 10pt;
-    color: #d8d8d8;
-}
-
-.win11-popup-section-title {
-    font-size: 9.5pt;
-    font-weight: 600;
-    color: #a8c7fa;
-    margin-top: 4px;
-}
-
-.win11-popup-card {
-    background-color: rgba(255, 255, 255, 0.06);
-    border-radius: 8px;
-    padding: 8px 10px;
-    spacing: 8px;
-}
-
-.win11-popup-alert {
-    border-radius: 8px;
-    padding: 8px 10px;
-    spacing: 8px;
-}
-
-.win11-popup-alert-red {
-    background-color: rgba(235, 87, 87, 0.18);
-    border: 1px solid rgba(235, 87, 87, 0.45);
-}
-
-.win11-popup-alert-orange {
-    background-color: rgba(242, 143, 56, 0.18);
-    border: 1px solid rgba(242, 143, 56, 0.45);
-}
-
-.win11-popup-alert-yellow {
-    background-color: rgba(242, 201, 76, 0.16);
-    border: 1px solid rgba(242, 201, 76, 0.45);
-}
-
-.win11-popup-row {
-    spacing: 8px;
-}
-
-.win11-popup-label {
-    font-size: 9pt;
-    color: #cccccc;
-}
-
-.win11-popup-value {
-    font-size: 9.5pt;
-    font-weight: 600;
-    color: #ffffff;
-}
-
-.win11-popup-footer {
-    font-size: 8.5pt;
-    color: #a0a0a0;
-}
-
-.win11-popup-stale {
-    font-size: 8.5pt;
-    color: #f2c94c;
-}
-
-.wx-light .win11-popup-city,
-.wx-light .win11-popup-big-temp,
-.wx-light .win11-popup-value {
+.wx-vivid.wx-light .win11-weather-temp,
+.wx-vivid.wx-light .win11-weather-cond,
+.wx-vivid.wx-light .win11-weather-offline {
     color: #1b1b1b;
 }
 
-.wx-light .win11-popup-desc,
-.wx-light .win11-popup-label,
-.wx-light .win11-popup-footer {
-    color: #5c5c5c;
+/* ---- popup: moldura ---- */
+
+.wx-menu {
+    padding: 0;
+    margin: 0;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
 }
 
-.wx-light .win11-popup-section-title {
-    color: #0b57a4;
+/* o popup do Windows flutua a 12px da barra e da borda da tela */
+.wx-menu-content {
+    padding: 0;
+    margin: 12px;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
 }
 
-.wx-light .win11-popup-card {
-    background-color: rgba(0, 0, 0, 0.05);
+.wx-flyout {
+    color: #ffffff;
+    background-color: rgb(43, 46, 53);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.5);
 }
 
-.wx-light .win11-popup-stale {
-    color: #8a5a00;
+.wx-content {
+    padding: 16px;
+    spacing: 16px;
+    min-width: 252pt;           /* sete colunas de 36pt */
+}
+
+.wx-footer {
+    padding: 8px 12px 8px 16px;
+    spacing: 4px;
+    background-color: rgb(36, 39, 45);
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 0 0 8px 8px;
+}
+
+.wx-footer-text {
+    spacing: 2px;
+}
+
+.wx-sources {
+    spacing: 4px;
+}
+
+/* ---- popup: textos ---- */
+
+.wx-caption {
+    font-size: 9pt;
+    color: #cfd0d2;
+}
+
+.wx-caption-strong {
+    font-size: 9pt;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.wx-body {
+    font-size: 10.5pt;
+    color: #ffffff;
+}
+
+.wx-strong {
+    font-weight: 600;
+}
+
+.wx-title {
+    font-size: 21pt;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.wx-warning {
+    color: #fce100;
+}
+
+.wx-link {
+    padding: 0;
+    border-radius: 2px;
+    background-color: transparent;
+}
+
+.wx-link-label {
+    font-size: 9pt;
+    color: #4cc2ff;
+}
+
+.wx-link:hover .wx-link-label,
+.wx-link:focus .wx-link-label {
+    text-decoration: underline;
+}
+
+.wx-note {
+    width: 250pt;
+}
+
+/* ---- popup: tempo agora ---- */
+
+.wx-header {
+    spacing: 8px;
+}
+
+.wx-header-text {
+    width: 230pt;
+}
+
+.wx-now {
+    spacing: 12px;
+}
+
+.wx-now-temp {
+    width: 60pt;
+    spacing: 2px;
+}
+
+.wx-now-unit {
+    font-size: 10.5pt;
+    color: #ffffff;
+    padding-top: 11px;
+}
+
+.wx-now-text {
+    width: 130pt;
+    spacing: 2px;
+}
+
+/* ---- popup: avisos ---- */
+
+.wx-alerts {
+    spacing: 4px;
+}
+
+.wx-alert {
+    padding: 10px 12px;
+    border-radius: 4px;
+}
+
+.wx-alert-row {
+    spacing: 10px;
+}
+
+.wx-alert-text {
+    width: 190pt;
+    spacing: 2px;
+}
+
+/* começa sob o título: ícone de 24px + espaço de 10px */
+.wx-alert-detail {
+    width: 190pt;
+    padding: 6px 0 0 34px;
+    spacing: 6px;
+}
+
+/* vermelho e amarelo: SystemFillColorCriticalBackground e CautionBackground; laranja, entre os dois */
+.wx-alert-red {
+    background-color: #442726;
+}
+
+.wx-alert-orange {
+    background-color: #472d1c;
+}
+
+.wx-alert-yellow {
+    background-color: #433519;
+}
+
+.wx-alert-red:hover,
+.wx-alert-red:focus {
+    background-color: #52302f;
+}
+
+.wx-alert-orange:hover,
+.wx-alert-orange:focus {
+    background-color: #553724;
+}
+
+.wx-alert-yellow:hover,
+.wx-alert-yellow:focus {
+    background-color: #504021;
+}
+
+/* ---- popup: horas, dias e detalhes ---- */
+
+.wx-card {
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.wx-column {
+    width: 36pt;
+    spacing: 8px;
+}
+
+.wx-hours {
+    padding: 14px 0;
+}
+
+.wx-days {
+    spacing: 8px;
+}
+
+.wx-day-range {
+    spacing: 4px;
+}
+
+.wx-rain {
+    spacing: 3px;
+}
+
+.wx-details {
+    padding: 12px;
+    spacing: 10px;
+}
+
+.wx-details-row {
+    spacing: 8px;
+}
+
+.wx-cell {
+    spacing: 8px;
+}
+
+.wx-cell-text {
+    width: 91pt;
+}
+
+/* ---- popup: botões ---- */
+
+.wx-icon-button {
+    padding: 8px;
+    border-radius: 4px;
+    color: #ffffff;
+    background-color: transparent;
+}
+
+.wx-icon-button:hover,
+.wx-icon-button:focus {
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+.wx-icon-button:active {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.wx-button {
+    padding: 6px 12px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.wx-button:hover,
+.wx-button:focus {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.wx-button:active {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+/* ---- popup: aviso de que não há dado ---- */
+
+.wx-notice {
+    spacing: 12px;
+}
+
+.wx-notice-text {
+    width: 210pt;
+    spacing: 8px;
+}
+
+/* ---- popup: tema claro ---- */
+
+.wx-flyout.wx-light {
+    color: #1b1b1b;
+    background-color: rgb(243, 243, 243);
+    border-color: rgba(0, 0, 0, 0.1);
+    box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.28);
+}
+
+.wx-light .wx-footer {
+    background-color: rgb(232, 232, 232);
+    border-color: rgba(0, 0, 0, 0.06);
+}
+
+.wx-light .wx-body,
+.wx-light .wx-title,
+.wx-light .wx-now-unit,
+.wx-light .wx-caption-strong,
+.wx-light .wx-icon-button {
+    color: #1b1b1b;
+}
+
+.wx-light .wx-caption {
+    color: #5a5a5a;
+}
+
+.wx-light .wx-warning {
+    color: #7a4a00;
+}
+
+.wx-light .wx-link-label {
+    color: #005a9e;
+}
+
+.wx-light .wx-card {
+    background-color: rgba(255, 255, 255, 0.7);
+}
+
+.wx-light .wx-alert-red {
+    background-color: #fde7e9;
+}
+
+.wx-light .wx-alert-orange {
+    background-color: #ffe6d5;
+}
+
+.wx-light .wx-alert-yellow {
+    background-color: #fff4ce;
+}
+
+.wx-light .wx-alert-red:hover,
+.wx-light .wx-alert-red:focus {
+    background-color: #fbd9dc;
+}
+
+.wx-light .wx-alert-orange:hover,
+.wx-light .wx-alert-orange:focus {
+    background-color: #ffdac2;
+}
+
+.wx-light .wx-alert-yellow:hover,
+.wx-light .wx-alert-yellow:focus {
+    background-color: #ffecb0;
+}
+
+.wx-light .wx-icon-button:hover,
+.wx-light .wx-icon-button:focus {
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+.wx-light .wx-icon-button:active {
+    background-color: rgba(0, 0, 0, 0.03);
+}
+
+.wx-light .wx-button {
+    border-color: rgba(0, 0, 0, 0.12);
+    background-color: rgba(255, 255, 255, 0.7);
+}
+
+.wx-light .wx-button:hover,
+.wx-light .wx-button:focus {
+    background-color: rgba(255, 255, 255, 1);
+}
+
+.wx-light .wx-button:active {
+    background-color: rgba(255, 255, 255, 0.4);
 }

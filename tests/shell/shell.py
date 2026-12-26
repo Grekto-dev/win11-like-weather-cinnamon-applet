@@ -100,17 +100,19 @@ def ok(body):
     return {"status": 200, "body": body}
 
 
-def network(weather=None, pollen=None, instance=0):
+def network(weather=None, pollen=None, days=None, inmet=None, instance=0):
     """Troca a sessão HTTP do applet. Resposta: {status, body, error, delay (ms)}."""
-    def norm(r):
-        r = dict(r or ok({}))
+    def norm(r, empty=None):
+        r = dict(r or ok(empty or {}))
         if not isinstance(r.get("body", ""), str):
             r["body"] = json.dumps(r["body"], ensure_ascii=False)
         return r
-    spec = json.dumps({"weather": norm(weather), "pollen": norm(pollen)}, ensure_ascii=False)
-    run(f"a.__spec={spec};" + """if(!a.__calls){a.__calls=[];a._httpSession={
+    spec = json.dumps({"weather": norm(weather), "pollen": norm(pollen), "days": norm(days, {"daily": {"time": []}}),
+                       "inmet": norm(inmet or ok([]))}, ensure_ascii=False)
+    run(f"a.__spec={spec};" + """if(!a.__calls){a.__calls=[];a.__agent=a._httpSession.user_agent;a._httpSession={
   send_and_read_async(msg,prio,cancellable,cb){const url=msg.get_uri().to_string();a.__calls.push(url);
-    const r=a.__spec[url.includes('weatherapi.com')?'weather':'pollen'];msg.get_status=()=>r.status||0;
+    const r=a.__spec[url.includes('weatherapi.com')?'weather':url.includes('inmet.gov.br')?'inmet':
+      url.includes('air-quality')?'pollen':'days'];msg.get_status=()=>r.status||0;
     imports.gi.GLib.timeout_add(0,r.delay||5,()=>{cb(this,r);return false;});},
   send_and_read_finish(r){if(r.error)throw new Error(r.error);
     return {get_data:()=>imports.byteArray.fromString(r.body||'')};}};}return 1;""", instance)
@@ -147,10 +149,15 @@ def panel(instance=0):
 
 
 def popup(instance=0):
-    """Textos visíveis do popup, em ordem; os itens clicáveis vêm entre colchetes."""
+    """Textos visíveis do popup, em ordem."""
     return run("""const out=[];const St=imports.gi.St;const walk=(n)=>{if(!n.visible)return;
- if(n instanceof St.Label)out.push(n.get_text());else n.get_children().forEach(walk);};walk(a._content);
- [a._settingsItem,a._refreshItem].forEach(i=>{if(i.actor.visible)out.push('['+i.label.get_text()+']');});return out;""", instance)
+ if(n instanceof St.Label)out.push(n.get_text());else n.get_children().forEach(walk);};walk(a.flyout.actor);return out;""", instance)
+
+
+def find(style, instance=0):
+    """JS: todos os atores do popup com a classe CSS dada, em ordem (para usar dentro de run)."""
+    return ("(()=>{const out=[];const walk=n=>{if(n.has_style_class_name&&n.has_style_class_name('" + style + "'))out.push(n);"
+            "n.get_children().forEach(walk);};walk(a.flyout.actor);return out;})()")
 
 
 def box(actor, instance=0):
