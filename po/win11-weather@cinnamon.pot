@@ -64,7 +64,7 @@ msgstr ""
 msgid "About"
 msgstr ""
 
-msgid "Weather data: WeatherAPI.com and Open-Meteo. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
+msgid "Weather data: WeatherAPI.com. Pollen: Open-Meteo, from CAMS ENSEMBLE data. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
 msgstr ""
 
 msgid "<b>Location database not found.</b>\nRun: python3 tools/locdb/build_db.py"

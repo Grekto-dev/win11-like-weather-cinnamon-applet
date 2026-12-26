@@ -61,7 +61,7 @@
     },
     "language": {
         "type": "combobox",
-        "default": "pt",
+        "default": "en",
         "description": "Language",
         "options": {
             "Português": "pt",
@@ -93,6 +93,6 @@
     },
     "about": {
         "type": "label",
-        "description": "Weather data: WeatherAPI.com and Open-Meteo. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
+        "description": "Weather data: WeatherAPI.com. Pollen: Open-Meteo, from CAMS ENSEMBLE data. Place names and coordinates: GeoNames (geonames.org, CC BY 4.0)."
     }
 }
